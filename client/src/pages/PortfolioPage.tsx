@@ -482,8 +482,8 @@ function SectionHeading({ title, sub }: { title: string; sub?: string }) {
   // 標題文字直接站在背景上，畫面乾淨不穿透。
   return (
     <div style={{ textAlign: "center", position: "relative" }}>
-      <h2 className="font-display" style={{ fontSize: 34, fontWeight: 600, margin: 0, letterSpacing: "0.06em" }}>{title}</h2>
-      {sub && <p style={{ color: graphite, marginTop: 8 }}>{sub}</p>}
+      <h2 className="font-display pf-balance" style={{ fontSize: 34, fontWeight: 600, margin: 0, letterSpacing: "0.06em", lineHeight: 1.35 }}>{title}</h2>
+      {sub && <p className="pf-balance" style={{ color: graphite, margin: "8px auto 0", maxWidth: 560, paddingInline: 8, lineHeight: 1.7 }}>{sub}</p>}
       <FloralDivider />
     </div>
   );
@@ -524,7 +524,7 @@ function TermsText({ text, bulletAllLines = false, keywords }: { text: string; b
     return { type: "heading", text: line };
   });
   return (
-    <div style={{ lineHeight: 1.85 }}>
+    <div className="pf-pretty" style={{ lineHeight: 1.85 }}>
       {blocks.map((block, i) => {
         if (block.type === "heading") {
           return (
@@ -710,6 +710,11 @@ export default function PortfolioPage() {
         /* hero 枝條照示意圖拉高：佔 hero 高度大部分、靠右三分之一，置於內容下層 */
         .pf-hero-branch{position:absolute;top:-16px;right:-34px;height:min(94%,620px);width:auto;opacity:.96}
         .pf-lift{transition:transform .25s ease,box-shadow .25s ease}
+        /* 多語言斷行：短句平衡分行避免孤字（如日文「す。」「ン」單獨一行），長段落用 pretty 避免末行孤字 */
+        .pf-balance{text-wrap:balance}
+        .pf-pretty{text-wrap:pretty;overflow-wrap:break-word}
+        .pf-tagline{text-wrap:balance;line-height:1.7}
+        @media (max-width:820px){.pf-tagline{font-size:13px!important;letter-spacing:.06em!important}}
         .pf-lift:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(31,56,44,.16)}
         @media (max-width:820px){
           .pf-hero-grid{grid-template-columns:1fr}
@@ -789,7 +794,7 @@ export default function PortfolioPage() {
                   柳慕縈 <span style={{ color: gold }}>|</span> Ling
                 </div>
                 <div style={{ height: 3, background: gold, borderRadius: 2, margin: "10px 0 8px" }} />
-                <p style={{ opacity: 0.88, margin: 0, textAlign: "right", letterSpacing: "0.14em", fontSize: 14 }}>
+                <p className="pf-tagline" style={{ opacity: 0.88, margin: 0, textAlign: "right", letterSpacing: lang === "zh" ? "0.14em" : "0.06em", fontSize: 14 }}>
                   {t.tagline}
                 </p>
               </div>
@@ -835,8 +840,8 @@ export default function PortfolioPage() {
                   maxWidth: 420,
                 }}
               >
-                <div className="font-display" style={{ fontSize: 22, fontWeight: 600 }}>{t.statsTitle}</div>
-                <div style={{ opacity: 0.85, marginTop: 6 }}>
+                <div className="font-display pf-balance" style={{ fontSize: 22, fontWeight: 600 }}>{t.statsTitle}</div>
+                <div className="pf-balance" style={{ opacity: 0.85, marginTop: 6, lineHeight: 1.7 }}>
                   {t.statsLine(portfolioCategories.length, portfolioArtworks.length)}
                 </div>
               </div>
@@ -979,7 +984,7 @@ export default function PortfolioPage() {
                         gap: 8,
                       }}
                     >
-                      <span className="font-display" style={{ fontSize: lang === "en" ? 15 : 18, fontWeight: 600, letterSpacing: "0.06em", lineHeight: 1.3 }}>{categoryName(c.id)}</span>
+                      <span className="font-display pf-balance" style={{ fontSize: lang === "en" ? 15 : 18, fontWeight: 600, letterSpacing: "0.06em", lineHeight: 1.3, minWidth: 0 }}>{categoryName(c.id)}</span>
                       <svg viewBox="0 0 80 80" aria-hidden="true" style={{ width: 30, height: 30, flexShrink: 0 }}>
                         <GoldFlower x={40} y={44} s={0.42} rotate={16} />
                       </svg>
@@ -998,12 +1003,12 @@ export default function PortfolioPage() {
             <SectionHeading title={t.pricingTitle} />
             <div style={{ maxWidth: 760, margin: "18px auto 0", textAlign: "center", color: graphite, lineHeight: 1.9 }}>
               {t.pricingNotes.map((note) => (
-                <p key={note} style={{ margin: "2px 0" }}>
+                <p key={note} className="pf-balance" style={{ margin: "2px 0" }}>
                   <EmphasizedText text={note} keywords={t.emphasisKeywords} />
                 </p>
               ))}
               {lang !== "zh" && (
-                <p style={{ margin: "6px 0 0", fontSize: 13, opacity: 0.85 }}>{t.rateNote(rateDate)}</p>
+                <p className="pf-balance" style={{ margin: "6px 0 0", fontSize: 13, opacity: 0.85 }}>{t.rateNote(rateDate)}</p>
               )}
             </div>
 
@@ -1019,10 +1024,10 @@ export default function PortfolioPage() {
                     boxShadow: "0 8px 20px rgba(31,56,44,0.07)",
                   }}
                 >
-                  <h3 className="font-display" style={{ fontSize: 20, fontWeight: 600, margin: 0, letterSpacing: "0.05em" }}>
+                  <h3 className="font-display pf-balance" style={{ fontSize: 20, fontWeight: 600, margin: 0, letterSpacing: "0.05em", lineHeight: 1.45 }}>
                     {t.pricingGroups[groupIndex]?.name ?? group.name}
                   </h3>
-                  <p style={{ color: graphite, fontSize: 13.5, lineHeight: 1.7, margin: "6px 0 12px", minHeight: "1.7em" }}>
+                  <p className="pf-pretty" style={{ color: graphite, fontSize: 13.5, lineHeight: 1.7, margin: "6px 0 12px", minHeight: "1.7em" }}>
                     {t.pricingGroups[groupIndex]?.description ?? group.description}
                   </p>
                   <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -1038,7 +1043,7 @@ export default function PortfolioPage() {
                           lineHeight: 1.6,
                         }}
                       >
-                        <span>
+                        <span className="pf-pretty" style={{ minWidth: 0 }}>
                           {t.pricingGroups[groupIndex]?.items[itemIndex]?.label ?? item.label}
                           {(t.pricingGroups[groupIndex]?.items[itemIndex]?.note ?? item.note) && (
                             <span style={{ color: graphite, fontSize: 13 }}>
@@ -1069,7 +1074,7 @@ export default function PortfolioPage() {
                     ))}
                   </ul>
                   {(t.pricingGroups[groupIndex]?.note ?? group.note) && (
-                    <p style={{ color: graphite, fontSize: 13.5, lineHeight: 1.7, margin: "12px 0 0" }}>
+                    <p className="pf-pretty" style={{ color: graphite, fontSize: 13.5, lineHeight: 1.7, margin: "12px 0 0" }}>
                       <EmphasizedText text={t.pricingGroups[groupIndex]?.note ?? group.note ?? ""} keywords={t.emphasisKeywords} />
                     </p>
                   )}
@@ -1084,11 +1089,11 @@ export default function PortfolioPage() {
           <GoldHeroBranch className="pf-section-branch" style={{ position: "absolute", top: -44, right: -10, height: 205, width: "auto", opacity: 0.78 }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title={t.termsTitle} />
-            <p style={{ textAlign: "center", color: graphite, whiteSpace: "pre-line", marginTop: 14, lineHeight: 1.8 }}>
+            <p className="pf-balance" style={{ textAlign: "center", color: graphite, whiteSpace: "pre-line", margin: "14px auto 0", maxWidth: 640, paddingInline: 8, lineHeight: 1.8 }}>
               {t.termsIntro}
             </p>
 
-            <h3 className="font-display" style={{ fontSize: 24, fontWeight: 600, textAlign: "center", margin: "34px 0 6px", letterSpacing: "0.06em" }}>
+            <h3 className="font-display pf-balance" style={{ fontSize: 24, fontWeight: 600, textAlign: "center", margin: "34px 0 6px", letterSpacing: "0.06em", lineHeight: 1.4 }}>
               {t.processTitle}
             </h3>
             <div style={{ maxWidth: 680, margin: "10px auto 0" }}>
@@ -1110,8 +1115,8 @@ export default function PortfolioPage() {
                       {String(i + 1).padStart(2, "0")}
                     </div>
                     <div>
-                      <h4 className="font-display" style={{ fontSize: 19, fontWeight: 600, margin: "2px 0 6px" }}>{step.title}</h4>
-                      <p style={{ whiteSpace: "pre-line", lineHeight: 1.8, margin: 0 }}><EmphasizedText text={step.body} keywords={t.emphasisKeywords} /></p>
+                      <h4 className="font-display pf-balance" style={{ fontSize: 19, fontWeight: 600, margin: "2px 0 6px", lineHeight: 1.45 }}>{step.title}</h4>
+                      <p className="pf-pretty" style={{ whiteSpace: "pre-line", lineHeight: 1.8, margin: 0 }}><EmphasizedText text={step.body} keywords={t.emphasisKeywords} /></p>
                     </div>
                   </article>
                   {i < processSteps.length - 1 && <HeartChevron />}
@@ -1131,7 +1136,7 @@ export default function PortfolioPage() {
                     boxShadow: "0 8px 20px rgba(31,56,44,0.07)",
                   }}
                 >
-                  <h3 className="font-display" style={{ fontSize: 20, fontWeight: 600, marginTop: 0, letterSpacing: "0.05em" }}>{title}</h3>
+                  <h3 className="font-display pf-balance" style={{ fontSize: 20, fontWeight: 600, marginTop: 0, letterSpacing: "0.05em", lineHeight: 1.45 }}>{title}</h3>
                   <TermsText text={text} bulletAllLines={bulletAll} keywords={t.emphasisKeywords} />
                 </article>
               ))}
@@ -1190,7 +1195,7 @@ export default function PortfolioPage() {
               柳慕縈 <span style={{ color: gold }}>|</span> Ling
             </div>
             <FloralDivider light />
-            <p style={{ opacity: 0.85, letterSpacing: "0.14em", fontSize: 14, marginTop: 14 }}>{t.tagline}</p>
+            <p className="pf-tagline" style={{ opacity: 0.85, letterSpacing: lang === "zh" ? "0.14em" : "0.06em", fontSize: 14, margin: "14px auto 0", maxWidth: 520, paddingInline: 8 }}>{t.tagline}</p>
             {/* 聯絡方式：郵箱獨佔一列，其餘社群兩兩並排對齊 */}
             <nav
               aria-label={t.contactAria}
@@ -1260,7 +1265,7 @@ export default function PortfolioPage() {
               })}
             </nav>
             <div style={{ borderTop: "1px solid rgba(212,163,89,0.35)", marginTop: 30, paddingTop: 18 }}>
-              <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.8, opacity: 0.75 }}>
+              <p className="pf-balance" style={{ margin: "0 auto", maxWidth: 560, paddingInline: 8, fontSize: 12.5, lineHeight: 1.8, opacity: 0.75 }}>
                 © 2026 柳慕縈｜Ling. All rights reserved.
                 <br />
                 {t.copyright}

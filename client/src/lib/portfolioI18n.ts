@@ -185,10 +185,10 @@ const en: PortfolioTexts = {
   heroAlt: "Ling character illustration",
   avatarAlt: "Ling avatar",
   portfolioTitle: "Portfolio",
-  portfolioSub: "Browse sample works by style — tap a category to view",
+  portfolioSub: "Tap a style to view samples",
   pricingTitle: "Price List",
   termsTitle: "Commission Terms",
-  termsIntro: "The following includes important information on pricing and copyright.\nPlease read everything carefully and only commission if you agree.",
+  termsIntro: "Important notes on pricing and copyright.\nPlease read in full and commission only if you agree.",
   processTitle: "Commission Process",
   processSteps: [
     { title: "Request & Discussion", body: "Please fill out the commission form first. Once I receive your request, I'll discuss your detailed requirements with you and provide an estimated price afterwards." },
@@ -219,7 +219,7 @@ Any request that cannot follow the normal queue and requires me to start earlier
 Turnaround depends on complexity, roughly 2–15 business days from the start notice. Any change to the schedule, earlier or later, will be communicated in advance.
 Commissions are accepted from adults only; minors must commission through a guardian. Please consider your budget carefully.`,
   pricingNotes: [
-    "Prices below are starting prices for a personal-collection license; see Licensing for other plans. All prices are in NT$ (New Taiwan Dollars).",
+    "Starting prices for a personal-collection license (NT$). See Licensing for other plans.",
     "All items are priced up depending on outfit design and pose complexity.",
     "Backgrounds and lighting/shading for colored pieces are priced separately.",
   ],
@@ -297,17 +297,17 @@ Commissions are accepted from adults only; minors must commission through a guar
 const ja: PortfolioTexts = {
   artistName: "柳慕縈｜イラスト",
   statusText: "依頼受付中",
-  tagline: "イラスト | ポートレート | キャラクターデザイン",
-  heroButtons: ["作品集", "料金表", "依頼について"],
+  tagline: "イラスト｜人物画｜キャラデザイン",
+  heroButtons: ["作品集", "料金表", "依頼案内"],
   statsTitle: "イラスト作品集",
   statsLine: (c, a) => `${c} カテゴリー・${a} 点公開中`,
   heroAlt: "柳慕縈のキャラクターイラスト",
   avatarAlt: "柳慕縈のアイコン",
   portfolioTitle: "作品集",
-  portfolioSub: "画風別カテゴリー、タップでサンプル作品を表示",
+  portfolioSub: "画風別にサンプル作品を表示",
   pricingTitle: "料金表",
   termsTitle: "依頼について",
-  termsIntro: "以下は料金や著作権に関する重要なお知らせです。\n全文をお読みいただき、同意のうえでご依頼ください。",
+  termsIntro: "料金や著作権の大切なお知らせです。\n全文をご確認のうえ、ご依頼ください。",
   processTitle: "依頼の流れ",
   processSteps: [
     { title: "申し込み・内容相談", body: "まず依頼フォームをご記入ください。受付後、詳細なご希望を伺い、相談終了後に見積もり金額をお伝えします。" },
@@ -338,9 +338,9 @@ R15、R18（流血、性的表現、その他特殊なご希望）が必要な�
 制作期間は複雑さにより、開始通知から約2～15営業日です。順番の前後変更がある場合は事前にお知らせします。
 ご依頼は成年の方のみお受けします。未成年の方は保護者を通じてご依頼ください。ご予算は無理のない範囲でご検討ください。`,
   pricingNotes: [
-    "以下は個人利用ライセンスの開始価格です。その他のライセンスは利用範囲についてをご覧ください。価格はすべてNT$（ニュー台湾ドル）です。",
-    "全項目、衣装設定とポーズの複雑さにより追加料金がかかります。",
-    "着色項目の背景と光影は別途料金となります。",
+    "個人利用ライセンスの開始価格です（NT$）。他のライセンスは下記をご覧ください。",
+    "衣装やポーズの複雑さで追加料金がかかります。",
+    "背景と光影は別途料金です。",
   ],
   categoryNames: {
     1: "線画", 2: "差し色", 3: "カラーラフ", 4: "ベース塗り", 5: "通常塗り",
@@ -422,10 +422,10 @@ const ko: PortfolioTexts = {
   heroAlt: "柳慕縈 캐릭터 일러스트",
   avatarAlt: "柳慕縈 아바타",
   portfolioTitle: "포트폴리오",
-  portfolioSub: "화풍별 분류, 탭하여 샘플 작품 보기",
+  portfolioSub: "화풍별로 샘플 작품 보기",
   pricingTitle: "가격표",
   termsTitle: "의뢰 안내",
-  termsIntro: "아래에는 요금 방식과 저작권 등에 관한 중요한 안내가 포함되어 있습니다.\n전문을 읽으시고 동의하신 후 의뢰해 주세요.",
+  termsIntro: "요금과 저작권에 관한 중요한 안내입니다.\n전문을 확인하시고 동의 후 의뢰해 주세요.",
   processTitle: "의뢰 과정",
   processSteps: [
     { title: "신청 및 내용 상담", body: "먼저 의뢰서를 작성해 주세요. 신청을 받으면 상세한 요구사항을 확인하고, 상담이 끝나면 예상 가격을 알려드립니다." },
@@ -456,7 +456,7 @@ R15, R18(유혈, 성적 표현 등 기타 요구)이 필요한 경우 추가 요
 작업 기간은 복잡도에 따라 시작 안내 시점부터 약 2～15 영업일입니다. 순서가 앞당겨지거나 늦춰지는 경우 사전에 알려드립니다.
 성인 의뢰만 받으며, 미성년자는 보호자를 통해 의뢰해 주세요. 경제 능력을 스스로 고려해 주세요.`,
   pricingNotes: [
-    "아래는 개인 소장 라이선스의 시작 가격이며, 기타 라이선스는 라이선스 안내를 참고해 주세요. 모든 가격은 NT$(신대만달러) 기준입니다.",
+    "개인 소장 라이선스 시작 가격입니다(NT$). 기타 라이선스는 아래 안내를 참고해 주세요.",
     "모든 항목은 의상 설정과 동작 복잡도에 따라 추가 요금이 부과됩니다.",
     "채색 항목의 배경과 빛·그림자는 별도 요금입니다.",
   ],
