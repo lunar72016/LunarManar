@@ -8,9 +8,8 @@ import {
   portfolioCategories,
   portfolioHeroUrl,
   portfolioPricing,
-  portfolioPricingNotes,
-  portfolioSettings,
 } from "@/lib/portfolio";
+import { PortfolioLang, PortfolioTexts, portfolioLangOptions, portfolioTexts } from "@/lib/portfolioI18n";
 
 const pine = "var(--hui-pine)";
 const gold = "var(--hui-gold)";
@@ -88,6 +87,9 @@ function SafeImage({
   height,
   priority = false,
   hideStatusText = false,
+  loadingText = "圖片載入中…",
+  loadFailedText = "圖片載入中斷",
+  tapToReloadText = "點按重新載入",
 }: {
   src: string;
   alt: string;
@@ -99,6 +101,9 @@ function SafeImage({
   priority?: boolean;
   /** 敏感內容遮罩下不顯示載入/中斷文字，避免與遮罩文字重疊。 */
   hideStatusText?: boolean;
+  loadingText?: string;
+  loadFailedText?: string;
+  tapToReloadText?: string;
 }) {
   const [currentSrc, setCurrentSrc] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -224,8 +229,8 @@ function SafeImage({
       >
         {!hideStatusText && (
           <>
-            圖片載入中斷
-            <span style={{ fontSize: 12, opacity: 0.75 }}>點按重新載入</span>
+            {loadFailedText}
+            <span style={{ fontSize: 12, opacity: 0.75 }}>{tapToReloadText}</span>
           </>
         )}
       </div>
@@ -251,7 +256,7 @@ function SafeImage({
           borderRadius: style?.borderRadius,
         }}
       >
-        {hideStatusText ? null : "圖片載入中…"}
+        {hideStatusText ? null : loadingText}
       </div>
       {currentSrc !== null && (
         <img
@@ -314,12 +319,14 @@ function LightboxStage({
   revealed,
   onReveal,
   categoryLabel,
+  texts,
 }: {
   artworks: PortfolioArtwork[];
   active: PortfolioArtwork;
   revealed: Set<number>;
   onReveal: (id: number) => void;
   categoryLabel: string;
+  texts: PortfolioTexts;
 }) {
   const [readyIds, setReadyIds] = useState<Set<number>>(new Set());
   const [largeLoadedIds, setLargeLoadedIds] = useState<Set<number>>(new Set());
@@ -428,7 +435,7 @@ function LightboxStage({
             letterSpacing: "0.08em",
           }}
         >
-          圖片載入中…
+          {texts.loading}
         </div>
       )}
       {activeHidden && displayedId === active.id && readyIds.has(active.id) && (
@@ -452,8 +459,8 @@ function LightboxStage({
           }}
         >
           <EyeOff size={24} />
-          敏感內容
-          <span style={{ fontSize: 12, fontWeight: 500 }}>點按顯示</span>
+          {texts.sensitive}
+          <span style={{ fontSize: 12, fontWeight: 500 }}>{texts.tapToReveal}</span>
         </button>
       )}
     </div>
@@ -482,56 +489,18 @@ function SectionHeading({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
-/** 須知文字重點詞粗體：只標記現有文字中的關鍵詞，不改內容。 */
-const emphasisKeywords = [
-  "未成年者請由監護人協助委託",
-  "支付訂金視為同意流程並建立契約",
-  "不能進行二次創作或重繪修改",
-  "【定價】扣除【訂金】",
-  "JPG檔（有電子水印）",
-  "2～15 個工作日",
-  "簽名或浮水印",
-  "不將作品轉售",
-  "自行負擔手續費",
-  "無簽名版本",
-  "不可公開作品",
-  "R15、R18",
-  "*1.5～*5",
-  "*1.5～*3",
-  "個人收藏",
-  "一切權利",
-  "未經同意",
-  "標明繪師",
-  "商業行為",
-  "不予退還",
-  "額外費用",
-  "大幅改動會酌量加價",
-  "依服飾設定及動作複雜度加價",
-  "背景及光影另外計價",
-  "精緻度",
-  "服裝複雜度",
-  "人體範圍",
-  "填寫委託單",
-  "預估價格",
-  "免費修改",
-  "不提供修改",
-  "定價",
-  "PNG大圖",
-  "已成年",
-  "50%",
-  "急單",
-  "轉售",
-];
+/** 須知文字重點詞粗體：關鍵詞依語言由 portfolioI18n 提供，只標記不改內容。 */
 
-function EmphasizedText({ text }: { text: string }) {
+function EmphasizedText({ text, keywords }: { text: string; keywords: string[] }) {
+  const sorted = [...keywords].sort((a, b) => b.length - a.length);
   const pattern = new RegExp(
-    `(${emphasisKeywords.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
+    `(${sorted.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
     "g",
   );
   return (
     <>
       {text.split(pattern).map((part, i) =>
-        emphasisKeywords.includes(part) ? (
+        keywords.includes(part) ? (
           <strong key={i} style={{ fontWeight: 700, color: pine }}>{part}</strong>
         ) : (
           part
@@ -546,7 +515,7 @@ function EmphasizedText({ text }: { text: string }) {
  * 不會跑到 • 底下。原文以「・」開頭的行是條列項；注意事項每行都分項；
  * 非條列行（小標題、括號補充）維持段落呈現。文字內容不改，只分項與排版。
  */
-function TermsText({ text, bulletAllLines = false }: { text: string; bulletAllLines?: boolean }) {
+function TermsText({ text, bulletAllLines = false, keywords }: { text: string; bulletAllLines?: boolean; keywords: string[] }) {
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   const blocks: Array<{ type: "heading" | "bullet" | "note"; text: string }> = lines.map((line) => {
     if (line.startsWith("・")) return { type: "bullet", text: line.slice(1).trim() };
@@ -560,14 +529,14 @@ function TermsText({ text, bulletAllLines = false }: { text: string; bulletAllLi
         if (block.type === "heading") {
           return (
             <p key={i} style={{ margin: i === 0 ? "0 0 8px" : "16px 0 8px", fontWeight: 600 }}>
-              <EmphasizedText text={block.text} />
+              <EmphasizedText text={block.text} keywords={keywords} />
             </p>
           );
         }
         if (block.type === "note") {
           return (
             <p key={i} style={{ margin: "6px 0 0", paddingLeft: "1.35em", color: graphite, fontSize: 14 }}>
-              <EmphasizedText text={block.text} />
+              <EmphasizedText text={block.text} keywords={keywords} />
             </p>
           );
         }
@@ -583,7 +552,7 @@ function TermsText({ text, bulletAllLines = false }: { text: string; bulletAllLi
           >
             <span aria-hidden="true" style={{ color: "#c49a58", fontWeight: 700, lineHeight: 1.85 }}>•</span>
             <span>
-              <EmphasizedText text={block.text} />
+              <EmphasizedText text={block.text} keywords={keywords} />
             </span>
           </div>
         );
@@ -602,17 +571,82 @@ const cardRadius = 20;
 const cardBorder = "1px solid rgba(212,163,89,0.45)";
 
 
+const LANG_STORAGE_KEY = "portfolio-lang";
+// 匯率 API 失敗時的備援參考匯率（1 TWD 換多少外幣），僅供參考顯示。
+const FALLBACK_RATES: Record<string, number> = { USD: 0.03, JPY: 4.9, KRW: 40 };
+
 export default function PortfolioPage() {
   const [lightbox, setLightbox] = useState<PortfolioArtwork | null>(null);
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
+  const [lang, setLang] = useState<PortfolioLang>(() => {
+    try {
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      return saved === "en" || saved === "ja" || saved === "ko" ? saved : "zh";
+    } catch {
+      return "zh";
+    }
+  });
+  const t = portfolioTexts[lang];
+  // 即時匯率（1 TWD = ? USD/JPY/KRW）；null 表示尚未取得或失敗（用備援值）。
+  const [rates, setRates] = useState<Record<string, number> | null>(null);
+  const [rateDate, setRateDate] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // localStorage 不可用時忽略，切換仍即時生效。
+    }
+    document.documentElement.lang = lang === "zh" ? "zh-Hant" : lang;
+  }, [lang]);
 
   useEffect(() => {
     const previous = document.title;
-    document.title = "柳慕縈｜插畫設計";
+    document.title = t.artistName;
     return () => {
       document.title = previous;
     };
-  }, []);
+  }, [t.artistName]);
+
+  // 外語版才抓匯率：open.er-api.com 免金鑰、支援 CORS；失敗就用備援靜態匯率。
+  useEffect(() => {
+    if (lang === "zh" || rates) return;
+    let cancelled = false;
+    fetch("https://open.er-api.com/v6/latest/TWD")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data) => {
+        if (cancelled || data?.result !== "success" || !data.rates) return;
+        const picked: Record<string, number> = {};
+        for (const code of ["USD", "JPY", "KRW"]) {
+          if (typeof data.rates[code] === "number") picked[code] = data.rates[code];
+        }
+        if (Object.keys(picked).length > 0) {
+          setRates(picked);
+          const updated = data.time_last_update_utc ? new Date(data.time_last_update_utc) : null;
+          if (updated && !Number.isNaN(updated.getTime())) {
+            setRateDate(updated.toISOString().slice(0, 10));
+          }
+        }
+      })
+      .catch(() => {
+        // 失敗不顯示錯誤，改用備援匯率（rates 維持 null，formatConverted 會 fallback）。
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, rates]);
+
+  /** 外語版參考換算價：NT$ 原價為主，括號附約略外幣金額。 */
+  const convertedPrice = (ntPrice: number): string | null => {
+    if (lang === "zh") return null;
+    const code = lang === "en" ? "USD" : lang === "ja" ? "JPY" : "KRW";
+    const rate = rates?.[code] ?? FALLBACK_RATES[code];
+    if (!rate) return null;
+    const value = ntPrice * rate;
+    if (code === "USD") return `approx. US$${Math.round(value).toLocaleString("en-US")}`;
+    if (code === "JPY") return `約 ¥${(Math.round(value / 10) * 10).toLocaleString("en-US")}`;
+    return `약 ₩${(Math.round(value / 100) * 100).toLocaleString("en-US")}`;
+  };
 
   const counts = useMemo(() => {
     const map = new Map<number, number>();
@@ -620,7 +654,7 @@ export default function PortfolioPage() {
     return map;
   }, []);
 
-  const categoryName = (id: number) => portfolioCategories.find((c) => c.id === id)?.name ?? "";
+  const categoryName = (id: number) => t.categoryNames[id] ?? portfolioCategories.find((c) => c.id === id)?.name ?? "";
 
   // 點分類卡直接開燈箱大圖，從該分類第一張開始；每次開啟重置敏感顯示，
   // 確保特殊需求一開啟仍是模糊、需點按才顯示。
@@ -661,18 +695,12 @@ export default function PortfolioPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lightbox, lightboxArtworks]);
 
-  const terms: Array<[string, string]> = [
-    ["委託流程", portfolioSettings.processText],
-    ["授權說明", portfolioSettings.licenseText],
-    ["付款方式", portfolioSettings.paymentText],
-    ["注意事項", portfolioSettings.notesText],
+  const processSteps = t.processSteps;
+  const otherTerms: Array<[string, string, boolean]> = [
+    [t.licenseTitle, t.licenseText, false],
+    [t.paymentTitle, t.paymentText, false],
+    [t.notesTitle, t.notesText, true],
   ];
-
-  const processSteps = portfolioSettings.processText.split("\n\n").map((block) => {
-    const [title, ...rest] = block.split("\n");
-    return { title, body: rest.join("\n") };
-  });
-  const otherTerms = terms.filter(([title]) => title !== "委託流程");
 
   return (
     <div style={{ background: cloud, color: pine, minHeight: "100vh" }}>
@@ -712,15 +740,49 @@ export default function PortfolioPage() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative", zIndex: 2 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
               <MoonStar size={20} style={{ color: gold }} />
-              {portfolioSettings.artistName}
+              {t.artistName}
             </div>
+            {/* 語言切換：hero 右上，選擇記在 localStorage，預設繁中 */}
+            <nav
+              aria-label="Language"
+              style={{
+                display: "flex",
+                gap: 2,
+                background: "rgba(23,40,31,0.55)",
+                border: "1px solid rgba(212,163,89,0.55)",
+                borderRadius: 999,
+                padding: 3,
+              }}
+            >
+              {portfolioLangOptions.map((option) => (
+                <button
+                  key={option.lang}
+                  onClick={() => setLang(option.lang)}
+                  aria-pressed={lang === option.lang}
+                  style={{
+                    border: "none",
+                    cursor: "pointer",
+                    borderRadius: 999,
+                    padding: "4px 10px",
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    lineHeight: 1.3,
+                    whiteSpace: "nowrap",
+                    background: lang === option.lang ? gold : "transparent",
+                    color: lang === option.lang ? pine : cloud,
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </nav>
           </div>
 
           <div className="pf-hero-grid" style={{ marginTop: 30 }}>
             <div>
               <p className="font-display" style={{ color: gold, letterSpacing: "0.28em", margin: 0, fontSize: 15 }}>Welcome</p>
               <h1 className="font-display" style={{ fontSize: "clamp(38px, 6.5vw, 60px)", fontWeight: 600, margin: "8px 0 4px", letterSpacing: "0.04em" }}>
-                {portfolioSettings.statusText}
+                {t.statusText}
               </h1>
               <div style={{ marginTop: 18, maxWidth: 380 }}>
                 <div className="font-display" style={{ fontSize: 22, fontWeight: 600, letterSpacing: "0.08em" }}>
@@ -728,7 +790,7 @@ export default function PortfolioPage() {
                 </div>
                 <div style={{ height: 3, background: gold, borderRadius: 2, margin: "10px 0 8px" }} />
                 <p style={{ opacity: 0.88, margin: 0, textAlign: "right", letterSpacing: "0.14em", fontSize: 14 }}>
-                  {portfolioSettings.tagline}
+                  {t.tagline}
                 </p>
               </div>
               <div className="pf-hero-actions" style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
@@ -740,7 +802,7 @@ export default function PortfolioPage() {
                   }}
                   style={{ border: `1px solid ${gold}`, color: gold, borderRadius: 999, padding: "9px 22px", textDecoration: "none", fontWeight: 600 }}
                 >
-                  看作品集
+                  {t.heroButtons[0]}
                 </a>
                 <a
                   href="#portfolio-pricing"
@@ -750,7 +812,7 @@ export default function PortfolioPage() {
                   }}
                   style={{ border: `1px solid ${gold}`, color: gold, borderRadius: 999, padding: "9px 22px", textDecoration: "none", fontWeight: 600 }}
                 >
-                  價目表
+                  {t.heroButtons[1]}
                 </a>
                 <a
                   href="#portfolio-terms"
@@ -760,7 +822,7 @@ export default function PortfolioPage() {
                   }}
                   style={{ border: `1px solid ${gold}`, color: gold, borderRadius: 999, padding: "9px 22px", textDecoration: "none", fontWeight: 600 }}
                 >
-                  委託須知
+                  {t.heroButtons[2]}
                 </a>
               </div>
               <div
@@ -773,9 +835,9 @@ export default function PortfolioPage() {
                   maxWidth: 420,
                 }}
               >
-                <div className="font-display" style={{ fontSize: 22, fontWeight: 600 }}>插畫作品集</div>
+                <div className="font-display" style={{ fontSize: 22, fontWeight: 600 }}>{t.statsTitle}</div>
                 <div style={{ opacity: 0.85, marginTop: 6 }}>
-                  {portfolioCategories.length} 個畫風分類・{portfolioArtworks.length} 件公開作品
+                  {t.statsLine(portfolioCategories.length, portfolioArtworks.length)}
                 </div>
               </div>
             </div>
@@ -796,9 +858,12 @@ export default function PortfolioPage() {
               >
                 <SafeImage
                   src={portfolioHeroUrl}
-                  alt="柳慕縈形象主視覺"
+                  alt={t.heroAlt}
                   width={1638}
                   height={2048}
+                  loadingText={t.loading}
+                  loadFailedText={t.loadFailed}
+                  tapToReloadText={t.tapToReload}
                   style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 18%", display: "block" }}
                 />
               </div>
@@ -811,7 +876,7 @@ export default function PortfolioPage() {
         <section id="portfolio-categories" style={{ background: marbleSage, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
           <GoldHeroBranch className="pf-section-branch" style={{ position: "absolute", top: -44, right: -10, height: 205, width: "auto", opacity: 0.82 }} />
           <div style={{ position: "relative" }}>
-            <SectionHeading title="作品集" sub="依畫風分類，點進去看範例作品" />
+            <SectionHeading title={t.portfolioTitle} sub={t.portfolioSub} />
 
             <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: 16, marginTop: 24 }}>
               {portfolioCategories.map((c) => (
@@ -821,7 +886,7 @@ export default function PortfolioPage() {
                   onMouseEnter={() => preloadCategoryArtworks(c.id)}
                   onTouchStart={() => preloadCategoryArtworks(c.id)}
                   onFocus={() => preloadCategoryArtworks(c.id)}
-                  aria-label={`${c.name}，點開看作品`}
+                  aria-label={t.categoryAria(categoryName(c.id))}
                   className="pf-lift"
                   style={{
                     textAlign: "left",
@@ -839,7 +904,7 @@ export default function PortfolioPage() {
                       // 敏感分類封面不用模糊原圖（會灰成一片像載入失敗），
                       // 改用深綠大理石紋＋金線花卉線描作刻意設計的封面，也不露出原圖。
                       <div
-                        aria-label={`${c.name}（敏感內容）`}
+                        aria-label={t.sensitiveAria(categoryName(c.id))}
                         style={{
                           position: "absolute",
                           inset: 0,
@@ -867,13 +932,16 @@ export default function PortfolioPage() {
                           }}
                         >
                           <EyeOff size={15} />
-                          敏感內容
+                          {t.sensitive}
                         </span>
                       </div>
                     ) : (
                       <SafeImage
                         src={c.coverUrl}
-                        alt={c.name}
+                        alt={categoryName(c.id)}
+                        loadingText={t.loading}
+                        loadFailedText={t.loadFailed}
+                        tapToReloadText={t.tapToReload}
                         style={{
                           width: "100%",
                           height: "100%",
@@ -894,7 +962,7 @@ export default function PortfolioPage() {
                         fontSize: 12,
                       }}
                     >
-                      {counts.get(c.id) ?? 0} 件
+                      {t.countBadge(counts.get(c.id) ?? 0)}
                     </span>
                     <span
                       style={{
@@ -911,7 +979,7 @@ export default function PortfolioPage() {
                         gap: 8,
                       }}
                     >
-                      <span className="font-display" style={{ fontSize: 18, fontWeight: 600, letterSpacing: "0.06em" }}>{c.name}</span>
+                      <span className="font-display" style={{ fontSize: lang === "en" ? 15 : 18, fontWeight: 600, letterSpacing: "0.06em", lineHeight: 1.3 }}>{categoryName(c.id)}</span>
                       <svg viewBox="0 0 80 80" aria-hidden="true" style={{ width: 30, height: 30, flexShrink: 0 }}>
                         <GoldFlower x={40} y={44} s={0.42} rotate={16} />
                       </svg>
@@ -927,17 +995,20 @@ export default function PortfolioPage() {
         <section id="portfolio-pricing" style={{ background: marbleCream, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
           <GoldHeroBranch className="pf-section-branch" style={{ position: "absolute", top: -44, right: -10, height: 205, width: "auto", opacity: 0.78 }} />
           <div style={{ position: "relative" }}>
-            <SectionHeading title="價目表" />
+            <SectionHeading title={t.pricingTitle} />
             <div style={{ maxWidth: 760, margin: "18px auto 0", textAlign: "center", color: graphite, lineHeight: 1.9 }}>
-              {portfolioPricingNotes.map((note) => (
+              {t.pricingNotes.map((note) => (
                 <p key={note} style={{ margin: "2px 0" }}>
-                  <EmphasizedText text={note} />
+                  <EmphasizedText text={note} keywords={t.emphasisKeywords} />
                 </p>
               ))}
+              {lang !== "zh" && (
+                <p style={{ margin: "6px 0 0", fontSize: 13, opacity: 0.85 }}>{t.rateNote(rateDate)}</p>
+              )}
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 16, marginTop: 26 }}>
-              {portfolioPricing.map((group) => (
+              {portfolioPricing.map((group, groupIndex) => (
                 <article
                   key={group.name}
                   style={{
@@ -949,13 +1020,13 @@ export default function PortfolioPage() {
                   }}
                 >
                   <h3 className="font-display" style={{ fontSize: 20, fontWeight: 600, margin: 0, letterSpacing: "0.05em" }}>
-                    {group.name}
+                    {t.pricingGroups[groupIndex]?.name ?? group.name}
                   </h3>
                   <p style={{ color: graphite, fontSize: 13.5, lineHeight: 1.7, margin: "6px 0 12px", minHeight: "1.7em" }}>
-                    {group.description}
+                    {t.pricingGroups[groupIndex]?.description ?? group.description}
                   </p>
                   <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                    {group.items.map((item) => (
+                    {group.items.map((item, itemIndex) => (
                       <li
                         key={item.label}
                         style={{
@@ -968,21 +1039,38 @@ export default function PortfolioPage() {
                         }}
                       >
                         <span>
-                          {item.label}
-                          {item.note && <span style={{ color: graphite, fontSize: 13 }}>（{item.note}）</span>}
+                          {t.pricingGroups[groupIndex]?.items[itemIndex]?.label ?? item.label}
+                          {(t.pricingGroups[groupIndex]?.items[itemIndex]?.note ?? item.note) && (
+                            <span style={{ color: graphite, fontSize: 13 }}>
+                              （{t.pricingGroups[groupIndex]?.items[itemIndex]?.note ?? item.note}）
+                            </span>
+                          )}
                         </span>
                         <span aria-hidden="true" style={{ flex: 1, borderBottom: "1px dotted rgba(92,110,99,0.35)", transform: "translateY(-3px)" }} />
-                        <strong style={{ fontWeight: 700, color: pine, whiteSpace: "nowrap", textAlign: "right" }}>
-                          {item.price === null
-                            ? "洽談"
-                            : `NT$${item.price.toLocaleString("en-US")}${item.starting ? " 起" : ""}`}
+                        <strong style={{ fontWeight: 700, color: pine, textAlign: "right" }}>
+                          {item.price === null ? (
+                            t.priceAsk
+                          ) : (
+                            <>
+                              <span style={{ whiteSpace: "nowrap" }}>
+                                {item.starting
+                                  ? t.priceFrom(`NT$${item.price.toLocaleString("en-US")}`)
+                                  : `NT$${item.price.toLocaleString("en-US")}`}
+                              </span>
+                              {convertedPrice(item.price) && (
+                                <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: graphite, whiteSpace: "nowrap" }}>
+                                  ({convertedPrice(item.price)})
+                                </span>
+                              )}
+                            </>
+                          )}
                         </strong>
                       </li>
                     ))}
                   </ul>
-                  {group.note && (
+                  {(t.pricingGroups[groupIndex]?.note ?? group.note) && (
                     <p style={{ color: graphite, fontSize: 13.5, lineHeight: 1.7, margin: "12px 0 0" }}>
-                      <EmphasizedText text={group.note} />
+                      <EmphasizedText text={t.pricingGroups[groupIndex]?.note ?? group.note ?? ""} keywords={t.emphasisKeywords} />
                     </p>
                   )}
                 </article>
@@ -995,13 +1083,13 @@ export default function PortfolioPage() {
         <section id="portfolio-terms" style={{ background: marbleCream, borderRadius: 36, padding: "40px clamp(16px, 4vw, 40px)", marginTop: 48, position: "relative", overflow: "hidden" }}>
           <GoldHeroBranch className="pf-section-branch" style={{ position: "absolute", top: -44, right: -10, height: 205, width: "auto", opacity: 0.78 }} />
           <div style={{ position: "relative" }}>
-            <SectionHeading title="委託須知" />
+            <SectionHeading title={t.termsTitle} />
             <p style={{ textAlign: "center", color: graphite, whiteSpace: "pre-line", marginTop: 14, lineHeight: 1.8 }}>
-              {portfolioSettings.termsIntro}
+              {t.termsIntro}
             </p>
 
             <h3 className="font-display" style={{ fontSize: 24, fontWeight: 600, textAlign: "center", margin: "34px 0 6px", letterSpacing: "0.06em" }}>
-              委託流程
+              {t.processTitle}
             </h3>
             <div style={{ maxWidth: 680, margin: "10px auto 0" }}>
               {processSteps.map((step, i) => (
@@ -1023,7 +1111,7 @@ export default function PortfolioPage() {
                     </div>
                     <div>
                       <h4 className="font-display" style={{ fontSize: 19, fontWeight: 600, margin: "2px 0 6px" }}>{step.title}</h4>
-                      <p style={{ whiteSpace: "pre-line", lineHeight: 1.8, margin: 0 }}><EmphasizedText text={step.body} /></p>
+                      <p style={{ whiteSpace: "pre-line", lineHeight: 1.8, margin: 0 }}><EmphasizedText text={step.body} keywords={t.emphasisKeywords} /></p>
                     </div>
                   </article>
                   {i < processSteps.length - 1 && <HeartChevron />}
@@ -1032,7 +1120,7 @@ export default function PortfolioPage() {
             </div>
 
             <div className="grid md:grid-cols-3" style={{ gap: 16, marginTop: 36 }}>
-              {otherTerms.map(([title, text]) => (
+              {otherTerms.map(([title, text, bulletAll]) => (
                 <article
                   key={title}
                   style={{
@@ -1044,7 +1132,7 @@ export default function PortfolioPage() {
                   }}
                 >
                   <h3 className="font-display" style={{ fontSize: 20, fontWeight: 600, marginTop: 0, letterSpacing: "0.05em" }}>{title}</h3>
-                  <TermsText text={text} bulletAllLines={title === "注意事項"} />
+                  <TermsText text={text} bulletAllLines={bulletAll} keywords={t.emphasisKeywords} />
                 </article>
               ))}
             </div>
@@ -1053,7 +1141,7 @@ export default function PortfolioPage() {
                 href="#/client"
                 style={{ background: gold, color: pine, borderRadius: 999, padding: "12px 34px", fontWeight: 700, textDecoration: "none", display: "inline-block" }}
               >
-                前往委託單
+                {t.goCommission}
               </a>
             </div>
           </div>
@@ -1089,9 +1177,12 @@ export default function PortfolioPage() {
             >
               <SafeImage
                 src={portfolioAvatarUrl}
-                alt="柳慕縈頭像"
+                alt={t.avatarAlt}
                 width={480}
                 height={480}
+                loadingText={t.loading}
+                loadFailedText={t.loadFailed}
+                tapToReloadText={t.tapToReload}
                 style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
               />
             </div>
@@ -1099,10 +1190,10 @@ export default function PortfolioPage() {
               柳慕縈 <span style={{ color: gold }}>|</span> Ling
             </div>
             <FloralDivider light />
-            <p style={{ opacity: 0.85, letterSpacing: "0.14em", fontSize: 14, marginTop: 14 }}>{portfolioSettings.tagline}</p>
+            <p style={{ opacity: 0.85, letterSpacing: "0.14em", fontSize: 14, marginTop: 14 }}>{t.tagline}</p>
             {/* 聯絡方式：郵箱獨佔一列，其餘社群兩兩並排對齊 */}
             <nav
-              aria-label="聯絡方式"
+              aria-label={t.contactAria}
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
@@ -1172,7 +1263,7 @@ export default function PortfolioPage() {
               <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.8, opacity: 0.75 }}>
                 © 2026 柳慕縈｜Ling. All rights reserved.
                 <br />
-                本站作品未經授權請勿轉載、複製或用於商業用途。
+                {t.copyright}
               </p>
             </div>
           </div>
@@ -1183,8 +1274,8 @@ export default function PortfolioPage() {
       {!lightbox && (
         <a
           href="#/client"
-          aria-label="委託單"
-          title="委託單"
+          aria-label={t.commissionButton}
+          title={t.commissionButton}
           className="font-display"
           style={{
             position: "fixed",
@@ -1207,7 +1298,7 @@ export default function PortfolioPage() {
             border: "1px solid rgba(255,250,240,0.65)",
           }}
         >
-          委
+          {t.commissionButtonChar}
         </a>
       )}
       {/* Lightbox */}
@@ -1229,21 +1320,21 @@ export default function PortfolioPage() {
         >
           <button
             onClick={() => setLightbox(null)}
-            aria-label="關閉"
+            aria-label={t.close}
             style={{ position: "absolute", top: 16, right: 16, background: gold, color: pine, border: "none", borderRadius: 999, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}
           >
             <X size={20} />
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); navigateLightbox(-1); }}
-            aria-label="上一張"
+            aria-label={t.prev}
             style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", background: "rgba(248,249,250,0.14)", color: cloud, border: `1px solid ${gold}`, borderRadius: 999, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}
           >
             <ChevronLeft size={22} />
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); navigateLightbox(1); }}
-            aria-label="下一張"
+            aria-label={t.next}
             style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", background: "rgba(248,249,250,0.14)", color: cloud, border: `1px solid ${gold}`, borderRadius: 999, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}
           >
             <ChevronRight size={22} />
@@ -1281,6 +1372,7 @@ export default function PortfolioPage() {
               revealed={revealed}
               onReveal={reveal}
               categoryLabel={categoryName(lightbox.categoryId)}
+              texts={t}
             />
             <figcaption style={{ color: cloud, marginTop: 12, opacity: 0.9, minHeight: 24 }}>
               {categoryName(lightbox.categoryId)}
