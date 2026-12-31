@@ -5,6 +5,10 @@ const CLOUDINARY_BASE = "https://res.cloudinary.com/bbvd3eqz/image/upload";
 const img = (artworkId: number, width: number) =>
   `${CLOUDINARY_BASE}/w_${width},c_limit,f_auto,q_auto/portfolio/artwork-${artworkId}.jpg`;
 
+/** 首頁頭像與主視覺（同樣放 Cloudinary，不進 repo）。 */
+export const portfolioAvatarUrl = `${CLOUDINARY_BASE}/w_480,h_480,c_fill,g_face,f_auto,q_auto/portfolio/avatar.jpg`;
+export const portfolioHeroUrl = `${CLOUDINARY_BASE}/w_900,c_limit,f_auto,q_auto/portfolio/hero-ling.jpg`;
+
 export interface PortfolioCategory {
   id: number;
   name: string;
