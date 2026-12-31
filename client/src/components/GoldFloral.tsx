@@ -440,6 +440,71 @@ export function GoldFloralBranch({ style, flip = false }: { style?: CSSPropertie
 }
 
 /*
+ * Hero 右側枝條（viewBox 220×240，2026-12-31 依使用者手繪草稿構圖重畫）：
+ * 一條彎曲主枝由右上往下延伸——上端節點 (182,36) 伸出一片朝左的葉，
+ * 主枝沿右側下行到中右一朵側面花 (202,108)，再斜向左下接到下方
+ * 3/4 側花 (80,168)；中段節點 (163,136) 分枝往右下帶一枚花苞，
+ * 下方花再分枝往左下垂一片葉。整體靠右，不壓左側文字。
+ * 葉柄基部皆落在莖節點或貝茲曲線上的點；分層遮擋、線條不穿透。
+ */
+const HERO_STEMS: Array<{ p: [Pt, Pt, Pt, Pt]; w0: number; w1: number; bulge: number; seed: number }> = [
+  // 主枝上段：右上入畫面，彎到上端葉節點
+  { p: [[216, 0], [208, 18], [196, 30], [182, 36]], w0: 0.8, w1: 0.95, bulge: 0.3, seed: 21 },
+  // 主枝中段：沿右側下行到中右花邊緣
+  { p: [[182, 36], [198, 52], [203, 72], [198, 85]], w0: 0.95, w1: 0.7, bulge: 0.32, seed: 22 },
+  // 主枝下段：由中右花斜向左下到下方花邊緣
+  { p: [[194, 112], [172, 132], [146, 148], [120, 158]], w0: 0.85, w1: 0.7, bulge: 0.3, seed: 24 },
+  { p: [[120, 158], [114, 161], [108, 163], [103, 164]], w0: 0.7, w1: 0.45, bulge: 0.2, seed: 25 },
+  // 分枝：中段節點 (161,139) 往右下到垂苞基部
+  { p: [[158.5, 138.8], [178, 154], [188, 170], [190, 186]], w0: 0.75, w1: 0.45, bulge: 0.25, seed: 26 },
+  // 分枝：下方花往左下垂葉
+  { p: [[120, 158], [106, 176], [90, 193], [78, 204]], w0: 0.7, w1: 0.45, bulge: 0.25, seed: 27 },
+];
+
+const HERO_LEAVES: LeafSpec[] = [
+  // 上端朝左大葉，基部在主枝節點 (182,36)
+  { x: 182, y: 36, rotate: -170, s: 0.95, L: 50, W: 16, bend: 5 },
+  // 主枝中段左垂小葉，基部在中段曲線中點 (200,66.3)
+  { x: 201.5, y: 66, rotate: 166, s: 0.6, L: 42, W: 13, bend: 6 },
+  // 花苞分枝右展小葉，基部在分枝曲線中點 (186.6,162.3)
+  { x: 176.5, y: 151, rotate: 8, s: 0.5, L: 40, W: 13, bend: 5 },
+  // 左下垂葉，基部在垂葉分枝末端 (78,204)
+  { x: 78, y: 204, rotate: 126, s: 0.8, L: 46, W: 15, bend: 5 },
+];
+
+const HERO_BUD: BudSpec = { x: 190, y: 186, rotate: 100, s: 0.72 };
+
+const HERO_FLOWERS: FlowerSpec[] = [
+  { x: 188, y: 108, rotate: 12, s: 0.58, petals: SIDE_PETALS, stamens: SIDE_STAMENS },
+  { x: 80, y: 168, rotate: -24, s: 0.68, petals: THREE_QUARTER_PETALS, stamens: THREE_QUARTER_STAMENS },
+];
+
+/** Hero／委託單 header 右側枝條：依使用者草稿走向的淡金燙金線描版。 */
+export function GoldHeroBranch({ style }: { style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 220 240" aria-hidden="true" style={{ pointerEvents: "none", ...style }}>
+      <GoldFoil w={220} h={240}>
+        <Layered
+          bounds={[-30, -30, 300, 320]}
+          layers={[
+            { content: HERO_STEMS.map((stem, i) => <Tapered key={i} {...stem} />) },
+            ...HERO_LEAVES.map((leaf) => ({
+              content: <PlacedLeaf {...leaf} />,
+              silhouette: <LeafSilhouette {...leaf} />,
+            })),
+            { content: <GoldBud {...HERO_BUD} />, silhouette: <BudSilhouette {...HERO_BUD} /> },
+            ...HERO_FLOWERS.map((flower) => ({
+              content: <PlacedFlower {...flower} />,
+              silhouette: <FlowerSilhouette {...flower} />,
+            })),
+          ]}
+        />
+      </GoldFoil>
+    </svg>
+  );
+}
+
+/*
  * 小枝圖騰幾何（viewBox 80×80）：
  * - 主莖：(30,82)→(50,44)→花心 (54,32)
  * - 側枝：由節點 (38.5,62.2) 分出 → 苞基 (20,47)
@@ -493,7 +558,7 @@ function DividerBud({ x, y, rotate, s }: { x: number; y: number; rotate: number;
     <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={paint.main} strokeWidth="1.4">
       <path d="M0,0 C-8,-10 -9,-26 0,-38 C9,-26 8,-10 0,0 Z" fill="rgba(255,251,240,0.05)" />
       <path d="M0,-3 C-2,-14 -2,-26 0,-35 M0,-3 C3,-13 4,-24 3,-33 M0,-3 C-4,-12 -5,-22 -4,-31" stroke={paint.soft} strokeWidth="0.8" />
-      <path d="M-6,-2 C-3,3 3,3 6,-2" stroke={paint.soft} strokeWidth="1" />
+      {/* 苞基不加萼片弧線：使用者指出葉片下方弧線多餘（2026-12-31） */}
     </g>
   );
 }
@@ -533,7 +598,9 @@ function DividerLine({ light }: { light: boolean }) {
   const paint = useGoldPaint();
   return (
     <g opacity={light ? 0.95 : 0.9}>
-      <path d="M6,24 H104 M176,24 H274" stroke={paint.main} strokeWidth="1.4" strokeLinecap="round" fill="none" />
+      {/* 直線在小苞尖端處斷開（左苞尖約 (97.6,23)、右苞尖約 (182.4,23)），
+          不穿透臥在線端的小苞（2026-12-31 使用者圈出修正） */}
+      <path d="M6,24 H97 M183,24 H274" stroke={paint.main} strokeWidth="1.4" strokeLinecap="round" fill="none" />
       <circle cx="6" cy="24" r="2" fill={paint.main} />
       <circle cx="274" cy="24" r="2" fill={paint.main} />
     </g>
