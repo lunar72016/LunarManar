@@ -4,7 +4,8 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import ClientPortalPage from "./ClientPortalPage";
 import Home from "./Home";
 
-// 整理頁（#/hub）：繪師自己用的整合頁，左側選單切換四個頁面，
+// 整理介面建在委託單管理介面（繪月錄）裡：根路由打開就是左側選單＋委託單管理（預設內容），
+// 選單切換四個頁面（子路由 #/hub/*），
 // 內容區直接渲染既有頁面元件（不用 iframe），登入狀態共用同一份 FirebaseAuth。
 // 公開作品集（#/portfolio）與委託單（#/client）不經過這裡，訪客畫面不變。
 
@@ -12,7 +13,6 @@ const PortfolioPage = lazy(() => import("./PortfolioPage"));
 const PortfolioAdminPage = lazy(() => import("./PortfolioAdminPage"));
 
 const COLLAPSED_STORAGE_KEY = "hub-nav-collapsed";
-const LAST_PAGE_STORAGE_KEY = "hub-last-page";
 
 function readCollapsedPreference(): boolean {
   try {
@@ -25,36 +25,12 @@ function readCollapsedPreference(): boolean {
   return window.innerWidth <= 820;
 }
 
-function readLastPage(): SiteNavRoute {
-  try {
-    const saved = localStorage.getItem(LAST_PAGE_STORAGE_KEY);
-    if (saved === "portfolio" || saved === "portfolio-admin" || saved === "client" || saved === "admin") {
-      return saved;
-    }
-  } catch {
-    // 忽略。
-  }
-  return "portfolio";
-}
-
 export default function HubPage({ hashRoute }: { hashRoute: string }) {
-  const page = parseHubRoute(hashRoute);
+  // 根路由與 #/hub 本身預設顯示委託單管理。
+  const page = parseHubRoute(hashRoute) ?? "admin";
   const [collapsed, setCollapsed] = useState<boolean>(readCollapsedPreference);
 
-  // #/hub 本身導向最近使用的分頁（第一次進來是作品集）。
   useEffect(() => {
-    if (!page) {
-      window.location.hash = `/hub/${readLastPage()}`;
-    }
-  }, [page]);
-
-  useEffect(() => {
-    if (!page) return;
-    try {
-      localStorage.setItem(LAST_PAGE_STORAGE_KEY, page);
-    } catch {
-      // 忽略。
-    }
     window.scrollTo({ top: 0 });
   }, [page]);
 
@@ -66,8 +42,6 @@ export default function HubPage({ hashRoute }: { hashRoute: string }) {
       // 忽略。
     }
   };
-
-  if (!page) return null;
 
   return (
     <div className="min-h-screen">

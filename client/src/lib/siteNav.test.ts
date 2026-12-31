@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_NAV_ITEMS, isHubRoute, mapLegacyHashToHub, parseHubRoute } from "./siteNav";
+import { SITE_NAV_ITEMS, isHubRoute, isShellRoute, mapLegacyHashToHub, parseHubRoute } from "./siteNav";
 
 describe("siteNav (hub)", () => {
   it("lists all four pages under the hub route", () => {
@@ -21,6 +21,12 @@ describe("siteNav (hub)", () => {
     expect(isHubRoute("/hub")).toBe(true);
     expect(isHubRoute("/hub/client")).toBe(true);
     expect(isHubRoute("/portfolio")).toBe(false);
+    // 根路由就是整理介面（繪月錄），公開頁不是。
+    expect(isShellRoute("")).toBe(true);
+    expect(isShellRoute("/")).toBe(true);
+    expect(isShellRoute("/hub/client")).toBe(true);
+    expect(isShellRoute("/portfolio")).toBe(false);
+    expect(isShellRoute("/client")).toBe(false);
     expect(parseHubRoute("/hub")).toBeNull();
     expect(parseHubRoute("/hub/portfolio")).toBe("portfolio");
     expect(parseHubRoute("/hub/portfolio-admin")).toBe("portfolio-admin");

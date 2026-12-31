@@ -22,6 +22,14 @@ export function isHubRoute(hashRoute: string): boolean {
   return hashRoute === "/hub" || hashRoute.startsWith("/hub/");
 }
 
+/**
+ * 整理介面建在委託單管理介面（繪月錄）裡：根路由（#/ 或無 hash）就是整理介面，
+ * 預設內容為委託單管理；#/hub/* 為切換到其他頁面時的子路由。
+ */
+export function isShellRoute(hashRoute: string): boolean {
+  return hashRoute === "" || hashRoute === "/" || isHubRoute(hashRoute);
+}
+
 /** 解析整理頁子路由；#/hub 本身回傳 null（由頁面導向預設分頁）。 */
 export function parseHubRoute(hashRoute: string): SiteNavRoute | null {
   const match = hashRoute.match(/^\/hub\/(portfolio-admin|portfolio|client|admin)(\/.*)?$/);
