@@ -13,6 +13,8 @@ import { ClientProgress, ClientSubmission, buildPendingClientProgress, buildPend
 import { ArtworkItem, LicenseOption, PaymentState, PrivacyMode, RushLevel, ScheduleType, applyAutomaticPricing, contactChannels, createArtworkItem, createBlankCommission, formatCurrency, formatDisplayDate, getAvailableFinishes, getAvailableQSizes, getAvailableScopes, statusMeta, weekLabel } from "@/lib/commission";
 import { describeAnonymousAuthError, describeFirebaseAuthError, firebaseAuth, firestoreDb } from "@/lib/firebase";
 import { StudioSettings, defaultStudioSettings, normalizeStudioSettings } from "@/lib/studioSettings";
+import { LANG_STORAGE_KEY, clientTexts, translateWeekLabel } from "@/lib/clientI18n";
+import { PortfolioLang, portfolioLangOptions } from "@/lib/portfolioI18n";
 import { AtSign, CheckCircle2, ChevronDown, ClipboardList, Eye, Facebook, KeyRound, LoaderCircle, LogIn, MoonStar, Palette, Plus, Send, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { collection, doc, getDoc, onSnapshot, query, setDoc, where, writeBatch } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
@@ -25,7 +27,7 @@ const emptyForm: PublicSubmissionFormState = {
 };
 
 const socialLinks = [
-  { label: "作品集與委託須知", href: "#/portfolio", icon: Palette },
+  { label: "portfolio", href: "#/portfolio", icon: Palette },
   { label: "Facebook", href: "https://www.facebook.com/liu.mu.ying.760255", icon: Facebook },
   { label: "Threads", href: "https://www.threads.com/@liu_mu_ying", icon: AtSign },
   { label: "X", href: "https://x.com/Muing_315830", icon: XBrandIcon, iconOnly: true },
@@ -62,18 +64,18 @@ function hasPublishedStudioPrices(settings: StudioSettings) {
   return combinationHasPrice || qVariantHasPrice;
 }
 
-function readableFirebaseError(error: unknown) {
+function readableFirebaseError(error: unknown, t = clientTexts.zh) {
   const message = error instanceof Error ? error.message : String(error);
   if (message.includes("auth/")) return describeFirebaseAuthError(error);
-  if (message.includes("auth/operation-not-allowed")) return "此登入方式尚未啟用。請通知繪師於 Firebase Authentication 開啟 Google 或 Anonymous Provider。";
-  if (message.includes("permission-denied") || message.includes("insufficient permissions")) return "資料庫尚未套用寄墨主入口規則，請通知繪師在 Firebase Console 發布最新版 firestore.rules 後再試。";
-  return "目前無法完成操作，請確認網路後再試。";
+  if (message.includes("auth/operation-not-allowed")) return t.errAuthNotEnabled;
+  if (message.includes("permission-denied") || message.includes("insufficient permissions")) return t.errDbRules;
+  return t.errGeneric;
 }
 
-function readableCodeLookupError(error: unknown) {
+function readableCodeLookupError(error: unknown, t = clientTexts.zh) {
   const message = error instanceof Error ? error.message : String(error);
-  if (message.includes("permission-denied") || message.includes("insufficient permissions")) return "暫時無法開啟這份畫約。若您剛寄出墨諾函箋，繪師尚在啟函，請稍候再查；若等待後仍無法顯示，請聯繫繪師核對對契符節。";
-  return readableFirebaseError(error);
+  if (message.includes("permission-denied") || message.includes("insufficient permissions")) return t.errCodeLookup;
+  return readableFirebaseError(error, t);
 }
 
 export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTab }) {
@@ -84,6 +86,41 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
     return match ? decodeURIComponent(match[1]).toUpperCase() : "";
   }, []);
   const [tab, setTab] = useState<PortalTab>(routeCode ? "progress" : initialTab ?? "submit");
+  const [lang, setLang] = useState<PortfolioLang>(() => {
+    try {
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      return saved === "en" || saved === "ja" || saved === "ko" ? saved : "zh";
+    } catch { return "zh"; }
+  });
+  const t = clientTexts[lang];
+  const [rates, setRates] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch { /* ignore */ }
+    document.documentElement.lang = lang === "zh" ? "zh-Hant" : lang;
+  }, [lang]);
+  useEffect(() => {
+    if (lang === "zh" || rates) return;
+    let cancelled = false;
+    fetch("https://open.er-api.com/v6/latest/TWD")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data) => {
+        if (cancelled || data?.result !== "success" || !data.rates) return;
+        const picked: Record<string, number> = {};
+        for (const code of ["USD", "JPY", "KRW"]) if (typeof data.rates[code] === "number") picked[code] = data.rates[code];
+        if (Object.keys(picked).length) setRates(picked);
+      })
+      .catch(() => { /* 失敗用備援匯率 */ });
+    return () => { cancelled = true; };
+  }, [lang, rates]);
+  const convertedEstimate = (ntPrice: number): string | null => {
+    if (lang === "zh" || !ntPrice) return null;
+    const code = lang === "en" ? "USD" : lang === "ja" ? "JPY" : "KRW";
+    const rate = rates?.[code] ?? { USD: 0.03, JPY: 4.9, KRW: 40 }[code];
+    const value = ntPrice * rate;
+    if (code === "USD") return `approx. US$${Math.round(value).toLocaleString("en-US")}`;
+    if (code === "JPY") return `約 ¥${(Math.round(value / 10) * 10).toLocaleString("en-US")}`;
+    return `약 ₩${(Math.round(value / 100) * 100).toLocaleString("en-US")}`;
+  };
   const [form, setForm] = useState(emptyForm);
   const [settings, setSettings] = useState<StudioSettings>(defaultStudioSettings());
   const [pricingReady, setPricingReady] = useState(false);
@@ -156,23 +193,23 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
   }, [form.artworkItems, form.licenses, form.rushDueDate, form.scheduleChoice, settings]);
   const useGoogle = async () => {
     setError(null);
-    try { await signInWithGoogle(); } catch (nextError) { setError(readableFirebaseError(nextError)); }
+    try { await signInWithGoogle(); } catch (nextError) { setError(readableFirebaseError(nextError, t)); }
   };
 
   const submit = async () => {
     if (!form.clientName.trim() || !form.contactEmail.trim() || !form.artworkItems.length) {
-      setError("請填寫寄墨主姓名、電子郵件與至少一項作畫項目後再送出。");
+      setError(t.errRequired);
       return;
     }
     if (form.scheduleChoice === "rush" && !form.rushDueDate) {
-      setError("選擇加急時，請填寫加急交稿日以判定對應倍率。");
+      setError(t.errRushDate);
       return;
     }
     if (!form.termsAccepted) {
-      setError("請先閱讀委託須知，並確認預估底價僅供參考後再寄出墨諾函箋。");
+      setError(t.errTerms);
       return;
     }
-    if (!firestoreDb) { setError("Firebase 尚未設定完成。"); return; }
+    if (!firestoreDb) { setError(t.errFirebase); return; }
     setSubmitting(true);
     setError(null);
     try {
@@ -218,7 +255,7 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
       setResultCode(accessCode);
       setForm((current) => ({ ...emptyForm, contactEmail: currentUser.email ?? "", clientName: currentUser.displayName ?? "" }));
     } catch (nextError) {
-      setError(readableFirebaseError(nextError));
+      setError(readableFirebaseError(nextError, t));
     } finally {
       setSubmitting(false);
     }
@@ -226,8 +263,8 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
 
   const lookupCode = async () => {
     const normalized = code.trim().toUpperCase();
-    if (!isPortalAccessCode(normalized)) { setError("請輸入完整的專屬驗證碼。"); return; }
-    if (!firestoreDb) { setError("Firebase 尚未設定完成。"); return; }
+    if (!isPortalAccessCode(normalized)) { setError(t.errCode); return; }
+    if (!firestoreDb) { setError(t.errFirebase); return; }
     setSearching(true);
     setError(null);
     clearGoogleSignInIssue();
@@ -246,14 +283,14 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
       if (!data || data.revokedAt) {
         if (showPendingSubmission()) return;
         setCodeProgress(null);
-        setError("尚未查得可檢視的畫約。若您剛寄出墨諾函箋，代表繪師尚在啟函，無須重複寄送；請稍候再查或聯繫繪師核對對契符節。");
+        setError(t.errNotFound);
         return;
       }
       setCodeProgress(data);
       window.location.hash = getClientProgressPath(normalized).replace(/^\/#/, "");
     } catch (nextError) {
       if (showPendingSubmission()) return;
-      setError(readableCodeLookupError(nextError));
+      setError(readableCodeLookupError(nextError, t));
     } finally {
       setSearching(false);
     }
@@ -264,14 +301,19 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
     <main className="client-portal min-h-screen bg-[#f6f5ef] px-4 py-6 text-[#283b31] sm:px-8 sm:py-10">
       <section className="mx-auto max-w-3xl">
         <header className="client-header rounded-[2rem] bg-[#283b31] px-6 py-8 text-[#fffdfa] shadow-[0_18px_48px_rgba(40,59,49,.16)] sm:px-10"><GoldHeroBranch className="client-header-branch" style={{ position: "absolute", top: -14, right: -34, height: "min(104%, 400px)", width: "auto", opacity: 0.95 }} />
-          <div className="flex flex-wrap items-center justify-between gap-3 text-[#dbe8dc]"><div className="flex items-center gap-3"><MoonStar className="h-6 w-6" /><span className="text-xs font-semibold tracking-[.18em]">繪月錄 · 寄墨主入口</span></div><Button type="button" variant="outline" size="sm" className="client-header-btn" onClick={() => { window.location.hash = "/"; }}>重臨畫案</Button></div>
-          <h1 className="mt-5 font-display text-3xl sm:text-4xl">把委託內容，交給月光妥善收錄。</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[#d8e4da]">您可先填寫墨諾函箋，並隨時以 Google 帳號或專屬驗證碼查看自己的畫約進度。</p><div className="max-w-xs"><FloralDivider light /></div>
-          <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">{socialLinks.map(({ label, href, icon: Icon, iconOnly }) => <a key={label} href={href} target="_blank" rel="noreferrer noopener" aria-label={label} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full border border-[#f8f9fa]/35 bg-[#f8f9fa]/18 px-3 py-2 text-xs font-medium text-[#e4c27e] transition hover:bg-[#f8f9fa]/30 hover:text-[#d4a359]"><Icon className="h-3.5 w-3.5 shrink-0" />{!iconOnly && <span className="truncate">{label}</span>}</a>)}</div>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[#dbe8dc]"><div className="flex items-center gap-3"><MoonStar className="h-6 w-6" /><span className="text-xs font-semibold tracking-[.18em]">{t.brand}</span></div><Button type="button" variant="outline" size="sm" className="client-header-btn" onClick={() => { window.location.hash = "/"; }}>{t.backHome}</Button></div>
+          <nav aria-label="Language" className="relative z-[2] mt-4 flex w-fit max-w-full flex-wrap gap-0.5 rounded-full border border-[rgba(212,163,89,.55)] bg-[rgba(23,40,31,.55)] p-[3px]">
+            {portfolioLangOptions.map((option) => (
+              <button key={option.lang} type="button" onClick={() => setLang(option.lang)} aria-pressed={lang === option.lang} className="whitespace-nowrap rounded-full px-2.5 py-1 text-[12.5px] font-semibold leading-[1.3]" style={{ background: lang === option.lang ? "#d4a359" : "transparent", color: lang === option.lang ? "#1f382c" : "#f8f9fa" }}>{option.label}</button>
+            ))}
+          </nav>
+          <h1 className="mt-5 font-display text-3xl sm:text-4xl" style={{textWrap:"balance"}}>{t.heroTitle}</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#d8e4da]" style={{textWrap:"pretty"}}>{t.heroSub}</p><div className="max-w-xs"><FloralDivider light /></div>
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">{socialLinks.map(({ label, href, icon: Icon, iconOnly }) => <a key={label} href={href} target="_blank" rel="noreferrer noopener" aria-label={label === "portfolio" ? t.portfolioLink : label} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full border border-[#f8f9fa]/35 bg-[#f8f9fa]/18 px-3 py-2 text-xs font-medium text-[#e4c27e] transition hover:bg-[#f8f9fa]/30 hover:text-[#d4a359]"><Icon className="h-3.5 w-3.5 shrink-0" />{!iconOnly && <span className="truncate">{label === "portfolio" ? t.portfolioLink : label}</span>}</a>)}</div>
         </header>
         <div className="client-tabs mt-5 flex rounded-2xl border border-[#cfd9cf] bg-[#fffdfa] p-1.5">
-          <TabButton active={tab === "submit"} onClick={() => setTab("submit")} icon={<ClipboardList />}>懸榜昭繪</TabButton>
-          <TabButton active={tab === "progress"} onClick={() => setTab("progress")} icon={<Sparkles />}>檢視遞臻</TabButton>
+          <TabButton active={tab === "submit"} onClick={() => setTab("submit")} icon={<ClipboardList />}>{t.tabSubmit}</TabButton>
+          <TabButton active={tab === "progress"} onClick={() => setTab("progress")} icon={<Sparkles />}>{t.tabProgress}</TabButton>
         </div>
         {(error || googleSignInIssue) && <div className="mt-4 space-y-3"><p className="rounded-xl border border-[#e6c6b8] bg-[#fff2eb] px-4 py-3 text-sm text-[#a9573c]">{error || googleSignInIssue}</p><SafariGoogleSignInHint visible={Boolean(googleSignInIssue)} /></div>}
         {tab === "submit" ? (
@@ -281,7 +323,7 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
             pricingReady={pricingReady}
             previewAmount={preview.finalPrice ?? 0}
             previewMultiplier={preview.rushMultiplier ?? 1}
-            queueWeekLabel={lastQueuedWeek ? weekLabel(lastQueuedWeek) : null}
+            queueWeekLabel={lastQueuedWeek ? translateWeekLabel(lang, weekLabel(lastQueuedWeek)) : null}
             update={update}
             onSubmit={submit}
             submitting={submitting}
@@ -292,6 +334,9 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
             onSignOut={() => void signOut()}
             resultCode={resultCode}
             onCloseResult={() => setResultCode(null)}
+            lang={lang}
+            texts={t}
+            convertedEstimate={convertedEstimate(preview.finalPrice ?? 0)}
           />
         ) : (
           <ClientProgressPanel
@@ -306,6 +351,8 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
             onLookup={lookupCode}
             onGoogle={useGoogle}
             onSignOut={() => void signOut()}
+            lang={lang}
+            texts={t}
           />
         )}
       </section>
@@ -351,5 +398,5 @@ function ProgressCard({ progress }: { progress: ClientProgress }) {
   return <article className="rounded-2xl border border-[#cfd9cf] p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-display text-lg font-semibold">{progress.clientName} 的畫約</p><p className="mt-1 text-xs text-[#6c7e70]">{progress.orderCode}</p></div><div className="flex flex-wrap justify-end gap-1.5">{badge && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${progress.isRush ? "bg-[#fff0e9] text-[#a9573c]" : "bg-[#f3eef9] text-[#6b4d83]"}`}>{badge}</span>}<span className="rounded-full bg-[#edf5ed] px-2.5 py-1 text-xs font-semibold text-[#355b48]">{progress.statusLabel}</span></div></div><p className="mt-4 text-sm leading-6 text-[#456153]">{progress.nextStep}</p><div className="mt-4 grid gap-2 text-sm sm:grid-cols-2"><p><span className="text-[#6c7e70]">排程週次：</span>{progress.scheduleWeekLabel}</p>{progress.dueDateLabel && <p><span className="text-[#6c7e70]">交稿期限：</span>{progress.dueDateLabel}</p>}</div><Button type="button" variant="outline" size="sm" className="mt-4 border-[#b9cdbd] text-[#355b48]" onClick={() => setOpen((value) => !value)}><Eye className="mr-1.5 h-4 w-4" />{open ? "收起內容" : "查看內容"}<ChevronDown className={`ml-1.5 h-3.5 w-3.5 transition ${open ? "rotate-180" : ""}`} /></Button>{open && <div className="mt-4 space-y-4 border-t border-[#d8ded5] pt-4"><div><p className="text-xs font-semibold tracking-[.1em] text-[#6c7e70]">作畫項目</p><div className="mt-2 space-y-2">{progress.artworkItems?.length ? progress.artworkItems.map((item) => <p key={item.id} className="rounded-xl bg-[#f6f7f2] px-3 py-2 text-sm text-[#355b48]">{item.summary}</p>) : <p className="text-sm text-[#6c7e70]">繪師確認後提供。</p>}</div></div><div className="grid gap-3 rounded-xl bg-[#f6f7f2] p-3 text-sm sm:grid-cols-2"><p><span className="text-[#6c7e70]">委託日：</span>{formatDisplayDate(progress.createdAt)}</p><p><span className="text-[#6c7e70]">總價：</span>NT$ {formatCurrency(progress.totalAmount)}</p><p><span className="text-[#6c7e70]">訂金：</span>NT$ {formatCurrency(progress.depositAmount)} · {paymentText(progress.depositState, progress.depositPaidAt)}</p><p><span className="text-[#6c7e70]">尾款：</span>NT$ {formatCurrency(progress.balanceAmount)} · {paymentText(progress.balanceState, progress.balancePaidAt)}</p></div><div><p className="text-xs font-semibold tracking-[.1em] text-[#6c7e70]">進度</p><div className="mt-2 space-y-1.5 text-sm">{progress.statusHistory?.length ? progress.statusHistory.slice().reverse().map((entry, index) => <p key={`${entry.at}-${index}`}><span className="font-medium text-[#355b48]">{statusMeta[entry.status].label}</span><span className="text-[#6c7e70]"> · {formatDisplayDate(entry.at)}</span></p>) : <p className="text-[#6c7e70]">目前為 {progress.statusLabel}</p>}</div></div></div>}</article>;
 }
 function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) { return <div className={className}><Label className="text-[#355b48]">{label}</Label><div className="mt-2">{children}</div></div>; }
-function TabButton({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) { return <button className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition [&_svg]:h-4 [&_svg]:w-4 ${active ? "bg-[#355b48] text-[#fffdfa]" : "text-[#456153] hover:bg-[#edf5ed]"}`} onClick={onClick}>{icon}{children}</button>; }
+function TabButton({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) { return <button className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-sm font-semibold leading-snug transition [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 ${active ? "bg-[#355b48] text-[#fffdfa]" : "text-[#456153] hover:bg-[#edf5ed]"}`} style={{ textWrap: "balance" }} onClick={onClick}>{icon}{children}</button>; }
 function AccountBadge({ email, onSignOut }: { email: string; onSignOut?: () => void }) { return <div className="flex items-center gap-2 rounded-xl bg-[#edf5ed] px-3 py-2 text-xs text-[#355b48]"><ShieldCheck className="h-4 w-4" /><span className="max-w-36 truncate">{email}</span>{onSignOut && <button className="underline" onClick={onSignOut}>登出</button>}</div>; }
