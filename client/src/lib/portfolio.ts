@@ -76,7 +76,7 @@ export const portfolioCategories: PortfolioCategory[] = [
   { id: 2, name: "重點色", description: "簡單灰階上色，在眼睛、飾品或其他重點小物加做單色點綴", isSensitive: false, coverUrl: img(4, 640) },
   { id: 3, name: "塗鴉", description: "全彩上色，會有雜線、溢色，可用於繪製簡單背景的插畫", isSensitive: false, coverUrl: img(6, 640) },
   { id: 4, name: "鋪色", description: "精稿填色塊，僅臉部簡單上色，適用於製作人物設定、三視圖等", isSensitive: false, coverUrl: img(8, 640) },
-  { id: 5, name: "一般平塗", description: "精稿，簡單上色，適用於繪製淡雅風格的人物立繪", isSensitive: false, coverUrl: img(10, 640) },
+  { id: 5, name: "一般上色", description: "精稿，簡單上色，適用於繪製淡雅風格的人物立繪", isSensitive: false, coverUrl: img(10, 640) },
   { id: 6, name: "精緻上色", description: "精稿，精緻上色，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img(12, 640) },
   { id: 7, name: "寫實厚塗", description: "無線稿，厚塗，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img(14, 640) },
   { id: 8, name: "Q版", description: "可選擇不同頭身比例，可用於繪製表情貼圖", isSensitive: false, coverUrl: img(16, 640) },
@@ -170,7 +170,7 @@ export const portfolioPricing: PortfolioPriceGroup[] = [
     ],
   },
   {
-    name: "一般平塗",
+    name: "一般上色",
     description: "精稿，簡單上色",
     items: [
       { label: "頭貼", price: 1000, starting: true },
@@ -237,7 +237,7 @@ export const portfolioPricing: PortfolioPriceGroup[] = [
     description: "角色造型與服裝設計，含立繪",
     items: [
       { label: "鋪色", price: 2800, starting: true },
-      { label: "一般平塗", price: 3500, starting: true },
+      { label: "一般上色", price: 3500, starting: true },
       { label: "精緻上色", price: 5200, starting: true },
       { label: "寫實厚塗", price: 7800, starting: true },
     ],
