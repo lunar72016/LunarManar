@@ -89,9 +89,9 @@ export function PublicSubmissionForm({ form, settings, pricingReady, previewAmou
   };
 
   return (
-    <section className="client-card mt-5 rounded-[2rem] border border-[#cfd9cf] bg-[#fffdfa] p-5 shadow-[0_14px_32px_rgba(40,59,49,.06)] sm:p-8"><GoldFloralBranch style={{ position: "absolute", top: -26, right: -40, width: 210, opacity: 0.4 }} />
+    <section className="client-card mt-5 rounded-[2rem] border border-[#cfd9cf] bg-[#fffdfa] p-5 shadow-[0_14px_32px_rgba(40,59,49,.06)] sm:p-8"><GoldFloralBranch style={{ position: "absolute", top: -34, right: -56, width: 195, opacity: 0.38 }} />
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div style={{ borderRadius: 24, padding: "6px 14px 8px", margin: "-6px 0 0 -14px", background: "radial-gradient(ellipse 230px 92px at 110px 46px, rgba(255,253,250,0.96) 0%, rgba(255,253,250,0.92) 58%, rgba(255,253,250,0) 82%)" }}>
           <h2 className="font-display text-2xl">懸榜昭繪</h2><div className="max-w-[220px]"><FloralDivider /></div>
           <p className="mt-1 text-sm leading-6 text-[#456153]">請填寫作畫項目與設定稿網址；繪師將啟讀墨諾函箋並與您確認細節。</p>
         </div>

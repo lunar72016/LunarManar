@@ -470,9 +470,20 @@ function HeartChevron() {
   );
 }
 
-function SectionHeading({ title, sub }: { title: string; sub?: string }) {
+function SectionHeading({ title, sub, tone = "cream" }: { title: string; sub?: string; tone?: "sage" | "cream" }) {
+  // 標題小花與區塊背景枝條在手機寬度會重疊：以與區塊底色相近的柔光底
+  // 遮住背景枝條線條，讓小花乾淨地站在前景，不互相穿透。
+  const halo = tone === "sage" ? "rgba(233,240,230,0.96)" : "rgba(250,246,234,0.96)";
   return (
-    <div style={{ textAlign: "center", position: "relative" }}>
+    <div
+      style={{
+        textAlign: "center",
+        position: "relative",
+        padding: "8px 12px 2px",
+        borderRadius: 28,
+        background: `radial-gradient(ellipse 250px 96px at 50% 42px, ${halo} 0%, ${halo} 58%, rgba(250,246,234,0) 80%)`,
+      }}
+    >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
         <GoldSprig style={{ width: 40, height: 40 }} />
         <h2 className="font-display" style={{ fontSize: 34, fontWeight: 600, margin: 0, letterSpacing: "0.06em" }}>{title}</h2>
@@ -765,7 +776,7 @@ export default function PortfolioPage() {
                   border: "1px solid rgba(212,163,89,0.5)",
                   borderRadius: cardRadius,
                   padding: "18px 22px",
-                  background: "rgba(248,249,250,0.06)",
+                  background: "rgba(23,40,31,0.42)",
                   maxWidth: 420,
                 }}
               >
@@ -798,16 +809,16 @@ export default function PortfolioPage() {
                   style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 18%", display: "block" }}
                 />
               </div>
-              <GoldSprig style={{ position: "absolute", right: -8, top: 22, width: 58, height: 58 }} />
+              <GoldSprig style={{ position: "absolute", right: -14, top: 14, width: 58, height: 58, filter: "drop-shadow(0 1px 3px rgba(23,40,31,0.55))" }} />
             </div>
           </div>
         </header>
 
         {/* Categories */}
         <section id="portfolio-categories" style={{ background: marbleSage, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
-          <GoldFloralBranch style={{ position: "absolute", top: -26, right: -40, width: 230, opacity: 0.5 }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -34, right: -52, width: 215, opacity: 0.5 }} />
           <div style={{ position: "relative" }}>
-            <SectionHeading title="作品集" sub="依畫風分類，點進去看範例作品" />
+            <SectionHeading title="作品集" sub="依畫風分類，點進去看範例作品" tone="sage" />
 
             <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: 16, marginTop: 24 }}>
               {portfolioCategories.map((c) => (
@@ -854,7 +865,7 @@ export default function PortfolioPage() {
                             gap: 6,
                             border: `1px solid ${gold}`,
                             color: cloud,
-                            background: "rgba(23,40,31,0.55)",
+                            background: "rgba(23,40,31,0.72)",
                             borderRadius: 999,
                             padding: "5px 14px",
                             fontSize: 13,
@@ -921,7 +932,7 @@ export default function PortfolioPage() {
 
         {/* Pricing */}
         <section id="portfolio-pricing" style={{ background: marbleCream, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
-          <GoldFloralBranch style={{ position: "absolute", top: -26, left: -40, width: 230, opacity: 0.45, transform: "scaleX(-1)" }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -34, left: -52, width: 215, opacity: 0.45, transform: "scaleX(-1)" }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="價目表" />
             <div style={{ maxWidth: 760, margin: "18px auto 0", textAlign: "center", color: graphite, lineHeight: 1.9 }}>
@@ -1068,8 +1079,8 @@ export default function PortfolioPage() {
             textAlign: "center",
           }}
         >
-          <GoldFloralBranch style={{ position: "absolute", top: -24, right: -30, width: 220, opacity: 0.7 }} />
-          <GoldFloralBranch flip style={{ position: "absolute", bottom: -28, left: -34, width: 200, opacity: 0.5 }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -32, right: -44, width: 190, opacity: 0.7 }} />
+          <GoldFloralBranch flip style={{ position: "absolute", bottom: -34, left: -44, width: 175, opacity: 0.5 }} />
           <div style={{ position: "relative" }}>
             <div
               style={{
@@ -1139,7 +1150,7 @@ export default function PortfolioPage() {
                   lineHeight: 1.35,
                   textAlign: "center" as const,
                   textDecoration: "none",
-                  background: "rgba(248,249,250,0.06)",
+                  background: "rgba(23,40,31,0.58)",
                   boxSizing: "border-box" as const,
                   minHeight: 42,
                   height: "100%",
