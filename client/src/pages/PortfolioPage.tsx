@@ -1,4 +1,4 @@
-import { FloralDivider, GoldFloralBranch, GoldFlower, GoldSprig } from "@/components/GoldFloral";
+import { FloralDivider, GoldFloralBranch, GoldFlower, GoldHeroBranch, GoldSprig } from "@/components/GoldFloral";
 import { AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Mail, MessageCircle, MoonStar, Palette, X, Youtube } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -702,7 +702,7 @@ export default function PortfolioPage() {
           }}
         >
           {/* 圖樣縮小靠右上，不與左側文字重疊搶視覺重點 */}
-          <GoldFloralBranch style={{ position: "absolute", top: -30, right: -38, width: 188, opacity: 0.82 }} />
+          <GoldHeroBranch style={{ position: "absolute", top: -18, right: -30, width: 188, opacity: 0.85 }} />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative", zIndex: 2 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
               <MoonStar size={20} style={{ color: gold }} />
