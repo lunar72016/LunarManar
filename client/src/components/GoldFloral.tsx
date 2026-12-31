@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useId, type CSSProperties, type ReactNode } from "react";
 
 /**
  * 金色細線條花卉線描裝飾（作品集頁與委託單頁共用同一套）。
@@ -17,8 +17,49 @@ import { useId, type CSSProperties, type ReactNode } from "react";
  *   （起筆細、中段粗、收筆尖），曲線帶輕微不規則擾動；
  *   花瓣脈紋、葉脈用更細的線與主輪廓拉開層次。
  */
-const goldLine = "#c49a58";
-const goldLineSoft = "rgba(196,154,88,0.72)";
+/*
+ * 淡金燙金色調（2026-12-31 使用者回饋：原本偏黃，改淡金＋燙金效果）：
+ * 主線用淡金→香檳金→亮金箔高光→淡金的斜向漸層，帶金箔光澤感；
+ * 中段高光不過亮，深綠底與淺底都清楚不刺眼。脈紋用同色系半透明。
+ * 每個圖騰 SVG 自帶一份漸層定義（id 以 useId 區分，多實例不衝突），
+ * 透過 context 把漸層 paint 傳給內部元件；單朵花被外部 SVG 直接
+ * 使用時退回同色系實色淡金。
+ */
+const goldLine = "#c2a15e";
+const goldLineSoft = "rgba(194,161,94,0.66)";
+
+type GoldPaint = { main: string; soft: string };
+const GoldPaintContext = createContext<GoldPaint>({ main: goldLine, soft: goldLineSoft });
+
+function useGoldPaint(): GoldPaint {
+  return useContext(GoldPaintContext);
+}
+
+/** 燙金漸層定義＋context：包住圖騰內容，讓所有線條共用同一份金箔漸層。 */
+function GoldFoil({ w, h, children }: { w: number; h: number; children: ReactNode }) {
+  const rawId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const mainId = `gf-foil-${rawId}`;
+  const softId = `gf-foil-soft-${rawId}`;
+  return (
+    <GoldPaintContext.Provider value={{ main: `url(#${mainId})`, soft: `url(#${softId})` }}>
+      <defs>
+        <linearGradient id={mainId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={w} y2={h}>
+          <stop offset="0%" stopColor="#b28c4e" />
+          <stop offset="32%" stopColor="#dcbf85" />
+          <stop offset="52%" stopColor="#f2e0b0" />
+          <stop offset="72%" stopColor="#c8a45f" />
+          <stop offset="100%" stopColor="#e3cb95" />
+        </linearGradient>
+        <linearGradient id={softId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={w} y2={h}>
+          <stop offset="0%" stopColor="#b28c4e" stopOpacity="0.62" />
+          <stop offset="50%" stopColor="#e8d09c" stopOpacity="0.78" />
+          <stop offset="100%" stopColor="#c8a45f" stopOpacity="0.62" />
+        </linearGradient>
+      </defs>
+      {children}
+    </GoldPaintContext.Provider>
+  );
+}
 
 type Pt = [number, number];
 
@@ -51,7 +92,8 @@ function taperedPath(p0: Pt, p1: Pt, p2: Pt, p3: Pt, w0 = 1.2, w1 = 0.7, bulge =
 }
 
 function Tapered({ p, w0, w1, bulge, seed }: { p: [Pt, Pt, Pt, Pt]; w0?: number; w1?: number; bulge?: number; seed?: number }) {
-  return <path d={taperedPath(p[0], p[1], p[2], p[3], w0, w1, bulge, seed)} fill={goldLine} stroke="none" />;
+  const paint = useGoldPaint();
+  return <path d={taperedPath(p[0], p[1], p[2], p[3], w0, w1, bulge, seed)} fill={paint.main} stroke="none" />;
 }
 
 /** 湯匙形花瓣：窄基、寬圓尖，bend 為尖端翻折偏移。原點在花心，尖朝 -y。 */
@@ -66,6 +108,7 @@ function petalPath(L: number, W: number, bend = 0): string {
 type PetalSpec = { angle: number; L: number; W: number; bend: number; front?: boolean };
 
 function Petal({ angle, L, W, bend }: PetalSpec) {
+  const paint = useGoldPaint();
   const veins = [-0.34, 0, 0.34].map(
     (t) => `M0,${-L * 0.07} Q${t * W * 0.85},${-L * 0.48} ${bend + t * W * 0.4},${-L * 0.87}`,
   );
@@ -73,7 +116,7 @@ function Petal({ angle, L, W, bend }: PetalSpec) {
     <g transform={`rotate(${angle})`}>
       <path d={petalPath(L, W, bend)} fill="none" />
       {veins.map((d) => (
-        <path key={d} d={d} stroke={goldLineSoft} strokeWidth="0.8" fill="none" />
+        <path key={d} d={d} stroke={paint.soft} strokeWidth="0.8" fill="none" />
       ))}
     </g>
   );
@@ -89,12 +132,13 @@ function PetalSilhouette({ angle, L, W, bend }: PetalSpec) {
 
 /** 一朵花：後層花瓣以 mask 擦除被前層遮住的線條，不穿透。 */
 function Flower({ petals, stamens }: { petals: PetalSpec[]; stamens: Pt[] }) {
+  const paint = useGoldPaint();
   const rawId = useId();
   const maskId = `gf-${rawId.replace(/[^a-zA-Z0-9]/g, "")}`;
   const front = petals.filter((p) => p.front);
   const back = petals.filter((p) => !p.front);
   return (
-    <g fill="none" stroke={goldLine} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <g fill="none" stroke={paint.main} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <mask id={maskId}>
         <rect x="-90" y="-90" width="180" height="180" fill="white" />
         {front.map((p, i) => (
@@ -111,8 +155,8 @@ function Flower({ petals, stamens }: { petals: PetalSpec[]; stamens: Pt[] }) {
       ))}
       {stamens.map(([dx, dy], i) => (
         <g key={i}>
-          <path d={`M0,0 Q${dx * 0.45},${dy * 0.55} ${dx},${dy}`} stroke={goldLineSoft} strokeWidth="0.85" fill="none" />
-          <circle cx={dx} cy={dy} r="1.8" fill={goldLine} stroke="none" />
+          <path d={`M0,0 Q${dx * 0.45},${dy * 0.55} ${dx},${dy}`} stroke={paint.soft} strokeWidth="0.85" fill="none" />
+          <circle cx={dx} cy={dy} r="1.8" fill={paint.main} stroke="none" />
         </g>
       ))}
       <circle r="2.3" fill="#e88ca0" stroke="none" opacity="0.9" />
@@ -188,21 +232,24 @@ function leafPath(L: number, W: number, bend = 0): string {
 type LeafSpec = { x: number; y: number; rotate: number; s: number; L: number; W: number; bend: number; curl?: boolean };
 
 function Leaf({ L, W, bend, curl }: { L: number; W: number; bend: number; curl?: boolean }) {
-  const veins = [`M12,0 Q${L * 0.52},${bend * 0.55 - W * 0.18} ${L - 3},${bend}`];
-  for (const t of [0.36, 0.58]) {
+  const paint = useGoldPaint();
+  // 葉脈全部收在葉面內：側脈短而貼近中脈，捲曲折線沿葉面內側走，
+  // 不超出葉緣（2026-12-31 使用者指出葉脈跑掉、葉下有不明弧線）。
+  const veins = [`M12,0 Q${L * 0.52},${bend * 0.5 - W * 0.12} ${L - 4},${bend * 0.92}`];
+  for (const t of [0.34, 0.55]) {
     const x = 10 + (L - 10) * t;
-    const y = bend * t * t - W * 0.08;
-    veins.push(`M${x},${y} Q${x + L * 0.06},${y - W * 0.26} ${x + L * 0.1},${y - W * 0.34}`);
-    veins.push(`M${x},${y} Q${x + L * 0.06},${y + W * 0.2} ${x + L * 0.09},${y + W * 0.24}`);
+    const y = bend * t * 0.8 - W * 0.05;
+    veins.push(`M${x},${y} Q${x + L * 0.045},${y - W * 0.15} ${x + L * 0.07},${y - W * 0.2}`);
+    veins.push(`M${x},${y} Q${x + L * 0.045},${y + W * 0.12} ${x + L * 0.065},${y + W * 0.16}`);
   }
-  if (curl) veins.push(`M14,${W * 0.34} Q${L * 0.52},${bend * 0.6 + W * 0.3} ${L - 6},${bend + 2}`);
+  if (curl) veins.push(`M16,${W * 0.16} Q${L * 0.5},${bend * 0.55 + W * 0.22} ${L - 12},${bend * 0.85 + W * 0.05}`);
   return (
-    <g fill="none" stroke={goldLine} strokeWidth="1.4" strokeLinecap="round">
+    <g fill="none" stroke={paint.main} strokeWidth="1.4" strokeLinecap="round">
       {/* 葉柄：由莖節點（原點）連到葉片基部，確保葉子黏在枝條上 */}
       <path d="M0,0 C3.5,-0.4 7,-0.2 10,0" strokeWidth="1.25" />
       <path d={leafPath(L, W, bend)} />
       {veins.map((d) => (
-        <path key={d} d={d} stroke={goldLineSoft} strokeWidth="0.75" fill="none" />
+        <path key={d} d={d} stroke={paint.soft} strokeWidth="0.75" fill="none" />
       ))}
     </g>
   );
@@ -232,15 +279,16 @@ const budPath = `M0,0 C${-BUD_W * 0.62},${-BUD_L * 0.3} ${-BUD_W * 0.5},${-BUD_L
 type BudSpec = { x: number; y: number; rotate?: number; s?: number };
 
 function GoldBud({ x, y, rotate = 0, s = 1 }: BudSpec) {
+  const paint = useGoldPaint();
   return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={paint.main} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d={budPath} />
       <path
         d={`M-1,-4 C${-BUD_W * 0.3},${-BUD_L * 0.42} ${-BUD_W * 0.22},${-BUD_L * 0.72} 0,${-BUD_L * 0.94} M3,-4 C${BUD_W * 0.34},${-BUD_L * 0.4} ${BUD_W * 0.3},${-BUD_L * 0.68} ${BUD_W * 0.16},${-BUD_L * 0.88}`}
-        stroke={goldLineSoft}
+        stroke={paint.soft}
         strokeWidth="0.8"
       />
-      <path d="M0,1 C-5,-2 -8,-7 -9,-13 M0,1 C5,-2 8,-6 9,-11" stroke={goldLineSoft} strokeWidth="1" />
+      <path d="M0,1 C-5,-2 -8,-7 -9,-13 M0,1 C5,-2 8,-6 9,-11" stroke={paint.soft} strokeWidth="1" />
     </g>
   );
 }
@@ -365,6 +413,7 @@ export function GoldFloralBranch({ style, flip = false }: { style?: CSSPropertie
       aria-hidden="true"
       style={{ pointerEvents: "none", transform: flip ? "scale(-1,-1)" : undefined, ...style }}
     >
+      <GoldFoil w={240} h={200}>
       <Layered
         bounds={[-30, -30, 320, 280]}
         layers={[
@@ -385,6 +434,7 @@ export function GoldFloralBranch({ style, flip = false }: { style?: CSSPropertie
           })),
         ]}
       />
+      </GoldFoil>
     </svg>
   );
 }
@@ -413,6 +463,7 @@ const SPRIG_FLOWER: FlowerSpec = { x: 54, y: 32, rotate: -9, s: 0.52, petals: SI
 export function GoldSprig({ style }: { style?: CSSProperties }) {
   return (
     <svg viewBox="0 0 80 80" aria-hidden="true" style={{ pointerEvents: "none", ...style }}>
+      <GoldFoil w={80} h={80}>
       <Layered
         bounds={[-20, -20, 130, 130]}
         layers={[
@@ -425,6 +476,7 @@ export function GoldSprig({ style }: { style?: CSSProperties }) {
           { content: <PlacedFlower {...SPRIG_FLOWER} />, silhouette: <FlowerSilhouette {...SPRIG_FLOWER} /> },
         ]}
       />
+      </GoldFoil>
     </svg>
   );
 }
@@ -436,16 +488,18 @@ export function GoldSprig({ style }: { style?: CSSProperties }) {
  * 花苞與小花用原版路徑，不套用新版圖騰元件，避免幾何跑掉。
  */
 function DividerBud({ x, y, rotate, s }: { x: number; y: number; rotate: number; s: number }) {
+  const paint = useGoldPaint();
   return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.4">
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={paint.main} strokeWidth="1.4">
       <path d="M0,0 C-8,-10 -9,-26 0,-38 C9,-26 8,-10 0,0 Z" fill="rgba(255,251,240,0.05)" />
-      <path d="M0,-3 C-2,-14 -2,-26 0,-35 M0,-3 C3,-13 4,-24 3,-33 M0,-3 C-4,-12 -5,-22 -4,-31" stroke={goldLineSoft} strokeWidth="0.8" />
-      <path d="M-6,-2 C-3,3 3,3 6,-2" stroke={goldLineSoft} strokeWidth="1" />
+      <path d="M0,-3 C-2,-14 -2,-26 0,-35 M0,-3 C3,-13 4,-24 3,-33 M0,-3 C-4,-12 -5,-22 -4,-31" stroke={paint.soft} strokeWidth="0.8" />
+      <path d="M-6,-2 C-3,3 3,3 6,-2" stroke={paint.soft} strokeWidth="1" />
     </g>
   );
 }
 
 function DividerFlower({ x, y, s }: { x: number; y: number; s: number }) {
+  const paint = useGoldPaint();
   const petal = "M0,0 C-16,-8 -22,-30 -13,-46 C-6,-58 6,-58 13,-46 C22,-30 16,-8 0,0 Z";
   const veins = [
     "M0,-4 C-4,-18 -6,-34 -4,-50",
@@ -455,19 +509,19 @@ function DividerFlower({ x, y, s }: { x: number; y: number; s: number }) {
     "M0,-4 C8,-14 13,-28 13,-42",
   ];
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.5">
+    <g transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke={paint.main} strokeWidth="1.5">
       {[0, 72, 144, 216, 288].map((r) => (
         <g key={r} transform={`rotate(${r})`}>
           <path d={petal} fill="rgba(255,251,240,0.05)" />
           {veins.map((v) => (
-            <path key={v} d={v} stroke={goldLineSoft} strokeWidth="0.8" />
+            <path key={v} d={v} stroke={paint.soft} strokeWidth="0.8" />
           ))}
         </g>
       ))}
       {[-14, -7, 0, 7, 14].map((dx, i) => (
         <g key={dx}>
-          <path d={`M0,0 Q${dx * 0.5},${-8 - (i % 2) * 3} ${dx},${-13 - (i % 2) * 4}`} stroke={goldLineSoft} strokeWidth="0.9" />
-          <circle cx={dx} cy={-14 - (i % 2) * 4} r="1.7" fill={goldLine} stroke="none" />
+          <path d={`M0,0 Q${dx * 0.5},${-8 - (i % 2) * 3} ${dx},${-13 - (i % 2) * 4}`} stroke={paint.soft} strokeWidth="0.9" />
+          <circle cx={dx} cy={-14 - (i % 2) * 4} r="1.7" fill={paint.main} stroke="none" />
         </g>
       ))}
       <circle r="2.4" fill="#e88ca0" stroke="none" opacity="0.9" />
@@ -475,16 +529,26 @@ function DividerFlower({ x, y, s }: { x: number; y: number; s: number }) {
   );
 }
 
+function DividerLine({ light }: { light: boolean }) {
+  const paint = useGoldPaint();
+  return (
+    <g opacity={light ? 0.95 : 0.9}>
+      <path d="M6,24 H104 M176,24 H274" stroke={paint.main} strokeWidth="1.4" strokeLinecap="round" fill="none" />
+      <circle cx="6" cy="24" r="2" fill={paint.main} />
+      <circle cx="274" cy="24" r="2" fill={paint.main} />
+    </g>
+  );
+}
+
 export function FloralDivider({ light = false }: { light?: boolean }) {
-  const line = light ? "rgba(212,163,89,0.85)" : "rgba(196,154,88,0.8)";
   return (
     <svg viewBox="0 0 280 44" aria-hidden="true" style={{ width: 250, maxWidth: "76%", display: "block", margin: "12px auto 0" }}>
-      <path d="M6,24 H104 M176,24 H274" stroke={line} strokeWidth="1.4" strokeLinecap="round" />
-      <circle cx="6" cy="24" r="2" fill={line} />
-      <circle cx="274" cy="24" r="2" fill={line} />
-      <DividerBud x={112} y={30} rotate={-64} s={0.42} />
-      <DividerBud x={168} y={30} rotate={64} s={0.42} />
-      <DividerFlower x={140} y={26} s={0.34} />
+      <GoldFoil w={280} h={44}>
+        <DividerLine light={light} />
+        <DividerBud x={112} y={30} rotate={-64} s={0.42} />
+        <DividerBud x={168} y={30} rotate={64} s={0.42} />
+        <DividerFlower x={140} y={26} s={0.34} />
+      </GoldFoil>
     </svg>
   );
 }
