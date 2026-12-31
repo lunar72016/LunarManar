@@ -429,51 +429,22 @@ export function GoldSprig({ style }: { style?: CSSProperties }) {
   );
 }
 
-/*
- * 分隔線幾何（viewBox 280×56）：中央側面小花花心 (140,40)，
- * 左右金線接到花瓣邊緣，兩側花苞由分枝托起、苞基在分枝末端。
- */
-/* 金線延伸到花心／苞身內，再被 mask 擦除，線端會貼著花瓣／苞身邊緣消失，不留空隙。 */
-const DIVIDER_LINES: Array<{ p: [Pt, Pt, Pt, Pt]; w0: number; w1: number; bulge: number; seed: number }> = [
-  { p: [[6, 38], [42, 33], [92, 33], [140, 40]], w0: 0.7, w1: 1.25, bulge: 0.35, seed: 14 },
-  { p: [[140, 40], [188, 33], [238, 33], [274, 38]], w0: 1.25, w1: 0.7, bulge: 0.35, seed: 15 },
-  { p: [[103, 38.5], [100, 32], [95, 22], [91, 14]], w0: 1.0, w1: 0.5, bulge: 0.25, seed: 16 },
-  { p: [[177, 38.5], [180, 32], [185, 22], [189, 14]], w0: 1.0, w1: 0.5, bulge: 0.25, seed: 17 },
-];
-
-const DIVIDER_BUDS: BudSpec[] = [
-  { x: 94, y: 22, rotate: -30, s: 0.42 },
-  { x: 186, y: 22, rotate: 30, s: 0.42 },
-];
-
-const DIVIDER_FLOWER: FlowerSpec = { x: 140, y: 40, rotate: -9, s: 0.48, petals: SIDE_PETALS, stamens: SIDE_STAMENS };
-
-/** 名片式分隔線：手繪漸細金線＋中央側面小花，兩側花苞由分枝托起。 */
+/** 名片式分隔線（原版）：手繪漸細金線＋中央側面小花，兩側花苞由分枝托起。 */
 export function FloralDivider({ light = false }: { light?: boolean }) {
   void light;
   return (
-    <svg viewBox="0 0 280 56" aria-hidden="true" style={{ width: 250, maxWidth: "76%", display: "block", margin: "12px auto 0" }}>
-      <Layered
-        bounds={[-10, -10, 300, 80]}
-        layers={[
-          {
-            content: (
-              <>
-                {DIVIDER_LINES.map((line, i) => (
-                  <Tapered key={i} {...line} />
-                ))}
-                <circle cx="6" cy="38" r="2" fill={goldLine} />
-                <circle cx="274" cy="38" r="2" fill={goldLine} />
-              </>
-            ),
-          },
-          ...DIVIDER_BUDS.map((bud) => ({
-            content: <GoldBud {...bud} />,
-            silhouette: <BudSilhouette {...bud} />,
-          })),
-          { content: <PlacedFlower {...DIVIDER_FLOWER} />, silhouette: <FlowerSilhouette {...DIVIDER_FLOWER} /> },
-        ]}
-      />
+    <svg viewBox="0 0 280 44" aria-hidden="true" style={{ width: 250, maxWidth: "76%", display: "block", margin: "12px auto 0" }}>
+      <Tapered p={[[6, 26], [42, 21], [80, 21], [110, 24]]} w0={0.7} w1={1.25} bulge={0.35} seed={13} />
+      <Tapered p={[[170, 24], [200, 21], [238, 21], [274, 26]]} w0={1.25} w1={0.7} bulge={0.35} seed={14} />
+      <circle cx="6" cy="26" r="2" fill={goldLine} />
+      <circle cx="274" cy="26" r="2" fill={goldLine} />
+      <Tapered p={[[102, 23], [98, 18], [95, 14], [94, 10]]} w0={1.0} w1={0.5} bulge={0.25} seed={15} />
+      <Tapered p={[[178, 23], [182, 18], [185, 14], [186, 10]]} w0={1.0} w1={0.5} bulge={0.25} seed={16} />
+      <GoldBud x={94} y={10} rotate={-32} s={0.44} />
+      <GoldBud x={186} y={10} rotate={32} s={0.44} />
+      <g transform="translate(140 32) rotate(-9) scale(0.5)">
+        <Flower petals={SIDE_PETALS} stamens={SIDE_STAMENS} />
+      </g>
     </svg>
   );
 }
