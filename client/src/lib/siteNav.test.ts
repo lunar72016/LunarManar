@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { SITE_NAV_ITEMS, siteNavLabel } from "./siteNav";
+import { SITE_NAV_ITEMS, isHubRoute, mapLegacyHashToHub, parseHubRoute } from "./siteNav";
 
-describe("siteNav", () => {
-  it("lists all four pages in order", () => {
+describe("siteNav (hub)", () => {
+  it("lists all four pages under the hub route", () => {
     expect(SITE_NAV_ITEMS.map((item) => item.route)).toEqual([
       "portfolio",
       "portfolio-admin",
@@ -10,18 +10,33 @@ describe("siteNav", () => {
       "admin",
     ]);
     expect(SITE_NAV_ITEMS.map((item) => item.hash)).toEqual([
-      "#/portfolio",
-      "#/portfolio-admin",
-      "#/client",
-      "#/",
+      "#/hub/portfolio",
+      "#/hub/portfolio-admin",
+      "#/hub/client",
+      "#/hub/admin",
     ]);
   });
 
-  it("follows portfolio language for public entries, keeps admin labels in zh", () => {
-    const [portfolio, portfolioAdmin] = SITE_NAV_ITEMS;
-    expect(siteNavLabel(portfolio, "en")).toBe("Portfolio");
-    expect(siteNavLabel(portfolio, "ja")).toBe("作品集");
-    expect(siteNavLabel(portfolioAdmin, "en")).toBe("作品集管理");
-    expect(siteNavLabel(portfolio, "unknown")).toBe("作品集");
+  it("parses hub sub-routes", () => {
+    expect(isHubRoute("/hub")).toBe(true);
+    expect(isHubRoute("/hub/client")).toBe(true);
+    expect(isHubRoute("/portfolio")).toBe(false);
+    expect(parseHubRoute("/hub")).toBeNull();
+    expect(parseHubRoute("/hub/portfolio")).toBe("portfolio");
+    expect(parseHubRoute("/hub/portfolio-admin")).toBe("portfolio-admin");
+    expect(parseHubRoute("/hub/client/progress/HY-ABC")).toBe("client");
+    expect(parseHubRoute("/hub/admin")).toBe("admin");
+    expect(parseHubRoute("/portfolio")).toBeNull();
+  });
+
+  it("maps legacy in-page hashes back into the hub", () => {
+    expect(mapLegacyHashToHub("")).toBe("/hub/admin");
+    expect(mapLegacyHashToHub("/")).toBe("/hub/admin");
+    expect(mapLegacyHashToHub("/portfolio")).toBe("/hub/portfolio");
+    expect(mapLegacyHashToHub("/portfolio-admin")).toBe("/hub/portfolio-admin");
+    expect(mapLegacyHashToHub("/client")).toBe("/hub/client");
+    expect(mapLegacyHashToHub("/client/progress/HY-ABC")).toBe("/hub/client/progress/HY-ABC");
+    expect(mapLegacyHashToHub("/hub/client")).toBeNull();
+    expect(mapLegacyHashToHub("/progress/xyz")).toBeNull();
   });
 });

@@ -82,7 +82,7 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
   const { user, loading, signInWithGoogle, signInWithAnonymousAccount, signOut, googleSignInIssue, clearGoogleSignInIssue } = useFirebaseAuth();
   const routeCode = useMemo(() => {
     const route = window.location.hash.replace(/^#/, "") || window.location.pathname;
-    const match = route.match(/^\/client\/progress\/([^/]+)$/);
+    const match = route.match(/^(?:\/hub)?\/client\/progress\/([^/]+)$/);
     return match ? decodeURIComponent(match[1]).toUpperCase() : "";
   }, []);
   const [tab, setTab] = useState<PortalTab>(routeCode ? "progress" : initialTab ?? "submit");
@@ -154,7 +154,7 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
   useEffect(() => {
     const syncProgressRoute = () => {
       const route = window.location.hash.replace(/^#/, "") || window.location.pathname;
-      const match = route.match(/^\/client\/progress\/([^/]+)$/);
+      const match = route.match(/^(?:\/hub)?\/client\/progress\/([^/]+)$/);
       if (!match) return;
       const nextCode = decodeURIComponent(match[1]).toUpperCase();
       setCode(nextCode);

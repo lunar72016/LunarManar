@@ -1,34 +1,49 @@
-// 全站左側整理選單的入口定義。
-// 使用者確認此選單不需依登入狀態隱藏，四個入口全部直接顯示。
+// 整理頁（#/hub）左側選單的入口定義與路由解析。
+// 整理頁是繪師自己用的整合頁，四個入口全部直接顯示；
+// 公開的作品集（#/portfolio）與委託單（#/client）維持原樣，不出現此選單。
 
 export type SiteNavRoute = "portfolio" | "portfolio-admin" | "client" | "admin";
 
 export type SiteNavItem = {
   route: SiteNavRoute;
+  /** 整理頁內的 hash 路由。 */
   hash: string;
-  /** 繁中標籤（管理入口固定繁中）。 */
   label: string;
-  /** 公開入口的外語標籤，跟隨作品集語言設定。 */
-  labels?: Record<string, string>;
 };
 
 export const SITE_NAV_ITEMS: SiteNavItem[] = [
-  {
-    route: "portfolio",
-    hash: "#/portfolio",
-    label: "作品集",
-    labels: { zh: "作品集", en: "Portfolio", ja: "作品集", ko: "포트폴리오" },
-  },
-  { route: "portfolio-admin", hash: "#/portfolio-admin", label: "作品集管理" },
-  {
-    route: "client",
-    hash: "#/client",
-    label: "委託單",
-    labels: { zh: "委託單", en: "Commission", ja: "依頼フォーム", ko: "의뢰서" },
-  },
-  { route: "admin", hash: "#/", label: "委託單管理" },
+  { route: "portfolio", hash: "#/hub/portfolio", label: "作品集" },
+  { route: "portfolio-admin", hash: "#/hub/portfolio-admin", label: "作品集管理" },
+  { route: "client", hash: "#/hub/client", label: "委託單" },
+  { route: "admin", hash: "#/hub/admin", label: "委託單管理" },
 ];
 
-export function siteNavLabel(item: SiteNavItem, lang: string): string {
-  return item.labels?.[lang] ?? item.label;
+export function isHubRoute(hashRoute: string): boolean {
+  return hashRoute === "/hub" || hashRoute.startsWith("/hub/");
+}
+
+/** 解析整理頁子路由；#/hub 本身回傳 null（由頁面導向預設分頁）。 */
+export function parseHubRoute(hashRoute: string): SiteNavRoute | null {
+  const match = hashRoute.match(/^\/hub\/(portfolio-admin|portfolio|client|admin)(\/.*)?$/);
+  return match ? (match[1] as SiteNavRoute) : null;
+}
+
+/**
+ * 整理頁內的既有頁面元件仍可能用舊 hash 跳轉（例如漂浮「委」按鈕 #/client、
+ * 管理頁頂欄按鈕、委託單進度查詢 #/client/progress/CODE）。
+ * 把這些舊 hash 對應回整理頁子路由，讓使用者留在整理頁內切換；
+ * 非四個頁面的 hash 回傳 null（不攔截）。
+ */
+export function mapLegacyHashToHub(hashRoute: string): string | null {
+  if (hashRoute === "" || hashRoute === "/") return "/hub/admin";
+  if (hashRoute === "/portfolio" || hashRoute.startsWith("/portfolio/") || hashRoute.startsWith("/portfolio?")) {
+    return "/hub/portfolio";
+  }
+  if (hashRoute === "/portfolio-admin" || hashRoute.startsWith("/portfolio-admin?")) {
+    return "/hub/portfolio-admin";
+  }
+  if (hashRoute === "/client" || hashRoute.startsWith("/client/") || hashRoute.startsWith("/client?")) {
+    return `/hub${hashRoute}`;
+  }
+  return null;
 }
