@@ -464,7 +464,6 @@ const cardBorder = "1px solid rgba(212,163,89,0.45)";
 
 
 export default function PortfolioPage() {
-  const [selectedCategory, setSelectedCategory] = useState<number>(portfolioCategories[0].id);
   const [lightbox, setLightbox] = useState<PortfolioArtwork | null>(null);
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
 
@@ -482,25 +481,30 @@ export default function PortfolioPage() {
     return map;
   }, []);
 
-  const visibleArtworks = useMemo(
-    () => portfolioArtworks.filter((a) => a.categoryId === selectedCategory),
-    [selectedCategory],
-  );
-
   const categoryName = (id: number) => portfolioCategories.find((c) => c.id === id)?.name ?? "";
 
-  const pickCategory = (id: number) => {
-    setSelectedCategory(id);
-    document.getElementById("portfolio-artworks")?.scrollIntoView({ behavior: "smooth" });
+  // 點分類卡直接開燈箱大圖，從該分類第一張開始；每次開啟重置敏感顯示，
+  // 確保特殊需求一開啟仍是模糊、需點按才顯示。
+  const openCategory = (id: number) => {
+    const first = portfolioArtworks.find((a) => a.categoryId === id);
+    if (!first) return;
+    setRevealed(new Set());
+    setLightbox(first);
   };
+
+  // 燈箱切換範圍是目前作品所屬分類的全部作品。
+  const lightboxArtworks = useMemo(
+    () => (lightbox ? portfolioArtworks.filter((a) => a.categoryId === lightbox.categoryId) : []),
+    [lightbox],
+  );
 
   const reveal = (id: number) => setRevealed((prev) => new Set(prev).add(id));
 
   // 燈箱在目前分類內循環切換；箭頭、鍵盤、左右滑動共用。
-  const lightboxIndex = lightbox ? visibleArtworks.findIndex((a) => a.id === lightbox.id) : -1;
+  const lightboxIndex = lightbox ? lightboxArtworks.findIndex((a) => a.id === lightbox.id) : -1;
   const navigateLightbox = (dir: 1 | -1) => {
-    if (!lightbox || visibleArtworks.length < 2) return;
-    const next = visibleArtworks[(lightboxIndex + dir + visibleArtworks.length) % visibleArtworks.length];
+    if (!lightbox || lightboxArtworks.length < 2) return;
+    const next = lightboxArtworks[(lightboxIndex + dir + lightboxArtworks.length) % lightboxArtworks.length];
     setLightbox(next);
   };
   const swipeStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
@@ -515,7 +519,7 @@ export default function PortfolioPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lightbox, visibleArtworks]);
+  }, [lightbox, lightboxArtworks]);
 
   const terms: Array<[string, string]> = [
     ["委託流程", portfolioSettings.processText],
@@ -670,12 +674,13 @@ export default function PortfolioPage() {
               {portfolioCategories.map((c) => (
                 <button
                   key={c.id}
-                  onClick={() => pickCategory(c.id)}
+                  onClick={() => openCategory(c.id)}
+                  aria-label={`${c.name}，點開看作品`}
                   className="pf-lift"
                   style={{
                     textAlign: "left",
                     background: cloud,
-                    border: selectedCategory === c.id ? `2px solid ${gold}` : cardBorder,
+                    border: cardBorder,
                     borderRadius: cardRadius,
                     overflow: "hidden",
                     padding: 0,
@@ -769,77 +774,6 @@ export default function PortfolioPage() {
                 </button>
               ))}
             </div>
-          </div>
-        </section>
-
-        {/* Artworks */}
-        <section id="portfolio-artworks" style={{ marginTop: 44 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <svg viewBox="0 0 80 80" aria-hidden="true" style={{ width: 42, height: 42 }}>
-              <GoldFlower x={40} y={42} s={0.5} rotate={-10} />
-              <GoldLeaf x={6} y={68} rotate={-22} s={0.5} />
-            </svg>
-            <h2 className="font-display" style={{ fontSize: 30, fontWeight: 600, margin: 0, letterSpacing: "0.05em" }}>
-              {categoryName(selectedCategory)}
-            </h2>
-            <div style={{ flex: 1, height: 2, background: `linear-gradient(90deg, ${gold}, transparent)`, borderRadius: 2 }} />
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4" style={{ gap: 16, marginTop: 20 }}>
-            {visibleArtworks.map((a) => {
-              const hidden = a.isSensitive && !revealed.has(a.id);
-              return (
-                <div
-                  key={a.id}
-                  className="pf-lift"
-                  style={{ background: cloud, border: cardBorder, borderRadius: cardRadius, overflow: "hidden" }}
-                >
-                  <div style={{ position: "relative", aspectRatio: "4 / 5", overflow: "hidden" }}>
-                    <button
-                      onClick={() => (hidden ? reveal(a.id) : setLightbox(a))}
-                      style={{ padding: 0, border: "none", background: "none", width: "100%", height: "100%", display: "block" }}
-                      aria-label={hidden ? "敏感內容，點按顯示" : a.title || categoryName(a.categoryId)}
-                    >
-                      <SafeImage
-                        src={a.thumbUrl}
-                        alt={a.title || categoryName(a.categoryId)}
-                        hideStatusText={hidden}
-                        width={a.width}
-                        height={a.height}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          display: "block",
-                          filter: hidden ? "blur(22px)" : undefined,
-                          transform: hidden ? "scale(1.15)" : undefined,
-                        }}
-                      />
-                      {hidden && (
-                        <span
-                          style={{
-                            position: "absolute",
-                            inset: 0,
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 6,
-                            color: pine,
-                            fontWeight: 600,
-                            fontSize: 14,
-                            textShadow: `0 1px 8px ${cloud}`,
-                          }}
-                        >
-                          <EyeOff size={22} />
-                          敏感內容
-                          <span style={{ fontSize: 12, fontWeight: 500 }}>點按顯示</span>
-                        </span>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </section>
 
@@ -1075,9 +1009,10 @@ export default function PortfolioPage() {
               );
             })()}
             <figcaption style={{ color: cloud, marginTop: 12, opacity: 0.9 }}>
-              {lightbox.title || categoryName(lightbox.categoryId)}
-              {visibleArtworks.length > 1 && (
-                <span style={{ opacity: 0.7 }}>　{lightboxIndex + 1} / {visibleArtworks.length}</span>
+              {categoryName(lightbox.categoryId)}
+              {lightbox.title && <span style={{ opacity: 0.85 }}>・{lightbox.title}</span>}
+              {lightboxArtworks.length > 1 && (
+                <span style={{ opacity: 0.7 }}>　{lightboxIndex + 1} / {lightboxArtworks.length}</span>
               )}
             </figcaption>
           </figure>
