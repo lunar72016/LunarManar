@@ -727,6 +727,9 @@ export default function PortfolioPage() {
         @media (max-width:820px){
           .pf-hero-grid{grid-template-columns:1fr}
           .pf-hero-visual{width:min(380px,92%)}
+          /* 手機版 hero 按鈕：整組置中填滿（hero 內距留邊，不貼邊），兩顆等寬並排、文字置中 */
+          .pf-hero-actions{width:100%;justify-content:center}
+          .pf-hero-actions a{flex:1 1 0;text-align:center;padding-left:8px;padding-right:8px}
         }
       `}</style>
       <div className="container" style={{ paddingTop: 20, paddingBottom: 56 }}>
@@ -765,7 +768,7 @@ export default function PortfolioPage() {
                   {portfolioSettings.tagline}
                 </p>
               </div>
-              <div style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
+              <div className="pf-hero-actions" style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
                 <a
                   href="#portfolio-categories"
                   onClick={(e) => {
@@ -1069,27 +1072,35 @@ export default function PortfolioPage() {
         </footer>
       </div>
 
-      {/* 懸浮委託單按鈕：固定右下角、離邊緣留間距，燈箱開啟時隱藏避免遮擋操作 */}
+      {/* 懸浮委託單按鈕：圓形「委」字，固定右下角、離邊緣留間距，燈箱開啟時隱藏避免遮擋操作 */}
       {!lightbox && (
         <a
           href="#/client"
+          aria-label="委託單"
+          title="委託單"
+          className="font-display"
           style={{
             position: "fixed",
             right: "calc(22px + env(safe-area-inset-right, 0px))",
             bottom: "calc(22px + env(safe-area-inset-bottom, 0px))",
             zIndex: 40,
+            width: 56,
+            height: 56,
+            borderRadius: "50%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             background: gold,
             color: pine,
-            borderRadius: 999,
-            padding: "13px 28px",
-            fontSize: 15,
+            fontSize: 24,
             fontWeight: 700,
+            lineHeight: 1,
             textDecoration: "none",
             boxShadow: "0 12px 28px rgba(31,56,44,0.35)",
             border: "1px solid rgba(255,250,240,0.65)",
           }}
         >
-          委託單
+          委
         </a>
       )}
       {/* Lightbox */}
