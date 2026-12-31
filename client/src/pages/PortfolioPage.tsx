@@ -1,5 +1,5 @@
 import { FloralDivider, GoldFlower, GoldHeroBranch } from "@/components/GoldFloral";
-import { ArrowLeft, AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Mail, MessageCircle, MoonStar, Palette, X, Youtube } from "lucide-react";
+import { ArrowLeft, AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Instagram, Mail, MessageCircle, MoonStar, X, Youtube } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PortfolioArtwork,
@@ -1251,7 +1251,7 @@ export default function PortfolioPage() {
                 { icon: <Mail size={16} />, label: "lunar72016@gmail.com", href: "mailto:lunar72016@gmail.com", span: true },
                 { icon: <AtSign size={16} />, label: "Threads @liu_mu_ying", href: "https://www.threads.com/@liu_mu_ying" },
                 { icon: <Facebook size={16} />, label: "Facebook 柳慕縈", href: "https://www.facebook.com/profile.php?id=100069303396658" },
-                { icon: <Palette size={16} />, label: "DeviantArt MuIng830", href: "https://www.deviantart.com/muing830" },
+                { icon: <Instagram size={16} />, label: "@liu_mu_ying", href: "https://www.instagram.com/liu_mu_ying" },
                 { icon: <MessageCircle size={16} />, label: "LINE lunar72016", href: null },
                 {
                   icon: <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>𝕏</span>,
