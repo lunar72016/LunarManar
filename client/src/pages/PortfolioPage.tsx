@@ -14,7 +14,6 @@ const gold = "var(--hui-gold)";
 const cloud = "var(--hui-cloud)";
 const snow = "var(--hui-snow)";
 const graphite = "var(--hui-graphite)";
-const border = "var(--hui-border-strong)";
 
 // Muse 圖片服務對同時大量請求不穩定（實測整頁同時載入時多數失敗、成功的是隨機的），
 // 所以圖片載入要排隊限流、失敗自動重試，不要一次全部打過去。
@@ -404,13 +403,63 @@ function SectionHeading({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
+/** 須知文字重點詞粗體：只標記現有文字中的關鍵詞，不改內容。 */
+const emphasisKeywords = [
+  "未成年者請由監護人協助委託",
+  "支付訂金視為同意流程並建立契約",
+  "不能進行二次創作或重繪修改",
+  "【定價】扣除【訂金】",
+  "JPG檔（有電子水印）",
+  "2～15 個工作日",
+  "簽名或浮水印",
+  "不將作品轉售",
+  "自行負擔手續費",
+  "無簽名版本",
+  "不可公開作品",
+  "R15、R18",
+  "*1.5～*5",
+  "*1.5～*3",
+  "個人收藏",
+  "一切權利",
+  "未經同意",
+  "標明繪師",
+  "商業行為",
+  "不予退還",
+  "額外費用",
+  "免費修改",
+  "不提供修改",
+  "PNG大圖",
+  "已成年",
+  "50%",
+  "急單",
+  "轉售",
+];
+
+function EmphasizedText({ text }: { text: string }) {
+  const pattern = new RegExp(
+    `(${emphasisKeywords.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
+    "g",
+  );
+  return (
+    <>
+      {text.split(pattern).map((part, i) =>
+        emphasisKeywords.includes(part) ? (
+          <strong key={i} style={{ fontWeight: 700, color: pine }}>{part}</strong>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 const marbleSage =
   "linear-gradient(135deg, rgba(255,255,255,0.55), rgba(255,255,255,0) 42%), repeating-linear-gradient(115deg, rgba(92,138,109,0.10) 0 2px, transparent 2px 90px), repeating-linear-gradient(24deg, rgba(212,163,89,0.10) 0 1px, transparent 1px 130px), linear-gradient(160deg, #e7efe4, #dfe9dc 55%, #eef3ea)";
 const marbleCream =
   "linear-gradient(140deg, rgba(255,255,255,0.7), rgba(255,255,255,0) 45%), repeating-linear-gradient(118deg, rgba(92,138,109,0.09) 0 2px, transparent 2px 100px), repeating-linear-gradient(28deg, rgba(212,163,89,0.12) 0 1px, transparent 1px 140px), linear-gradient(165deg, #faf6ea, #f3ecdb 55%, #f8f3e6)";
 const marblePine =
   "radial-gradient(ellipse 70% 55% at 85% 0%, rgba(127,174,139,0.35), transparent 60%), repeating-linear-gradient(118deg, rgba(212,163,89,0.07) 0 2px, transparent 2px 110px), linear-gradient(155deg, #274636, #1f382c 55%, #182c22)";
-const cardRadius = "30px 10px 30px 10px";
+const cardRadius = 20;
 const cardBorder = "1px solid rgba(212,163,89,0.45)";
 
 
@@ -617,26 +666,7 @@ export default function PortfolioPage() {
           <div style={{ position: "relative" }}>
             <SectionHeading title="作品集" sub="依畫風分類，點進去看範例作品" />
 
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center", margin: "24px 0" }}>
-              {portfolioCategories.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => pickCategory(c.id)}
-                  style={{
-                    borderRadius: 999,
-                    padding: "7px 18px",
-                    border: `1px solid ${border}`,
-                    background: selectedCategory === c.id ? gold : cloud,
-                    color: pine,
-                    fontWeight: 600,
-                  }}
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: 16 }}>
+            <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: 16, marginTop: 24 }}>
               {portfolioCategories.map((c) => (
                 <button
                   key={c.id}
@@ -830,9 +860,9 @@ export default function PortfolioPage() {
                 <div key={step.title}>
                   <article
                     style={{
-                      background: i % 2 === 0 ? cloud : snow,
+                      background: cloud,
                       border: cardBorder,
-                      borderRadius: i % 2 === 0 ? "36px 10px 36px 10px" : "10px 36px 10px 36px",
+                      borderRadius: cardRadius,
                       padding: "20px 26px",
                       display: "flex",
                       gap: 18,
@@ -845,7 +875,7 @@ export default function PortfolioPage() {
                     </div>
                     <div>
                       <h4 className="font-display" style={{ fontSize: 19, fontWeight: 600, margin: "2px 0 6px" }}>{step.title}</h4>
-                      <p style={{ whiteSpace: "pre-line", lineHeight: 1.8, margin: 0 }}>{step.body}</p>
+                      <p style={{ whiteSpace: "pre-line", lineHeight: 1.8, margin: 0 }}><EmphasizedText text={step.body} /></p>
                     </div>
                   </article>
                   {i < processSteps.length - 1 && <HeartChevron />}
@@ -854,19 +884,19 @@ export default function PortfolioPage() {
             </div>
 
             <div className="grid md:grid-cols-3" style={{ gap: 16, marginTop: 36 }}>
-              {otherTerms.map(([title, text], i) => (
+              {otherTerms.map(([title, text]) => (
                 <article
                   key={title}
                   style={{
-                    background: i % 2 === 0 ? cloud : snow,
+                    background: cloud,
                     border: cardBorder,
-                    borderRadius: i % 2 === 0 ? cardRadius : "10px 30px 10px 30px",
+                    borderRadius: cardRadius,
                     padding: "22px 24px",
                     boxShadow: "0 8px 20px rgba(31,56,44,0.07)",
                   }}
                 >
                   <h3 className="font-display" style={{ fontSize: 20, fontWeight: 600, marginTop: 0, letterSpacing: "0.05em" }}>{title}</h3>
-                  <p style={{ whiteSpace: "pre-line", lineHeight: 1.85, margin: 0 }}>{text}</p>
+                  <p style={{ whiteSpace: "pre-line", lineHeight: 1.85, margin: 0 }}><EmphasizedText text={text} /></p>
                 </article>
               ))}
             </div>
