@@ -10,7 +10,13 @@ export type ScheduleType = "queued" | "reservation";
 
 export const contactChannels = ["Facebook", "電子郵件", "Threads", "LINE", "Discord", "其他"];
 export const artScopeOptions = ["大頭", "胸像", "半身", "全身", "服設", "特寫-眼睛", "特寫-手", "Q版"] as const;
-export const finishLevelOptions = ["塗鴉", "鋪色", "重點色", "一般", "精緻", "寫實", "線稿"] as const;
+export const finishLevelOptions = ["塗鴉", "鋪色", "重點色", "一般上色", "精緻", "寫實", "線稿"] as const;
+
+/** 舊訂單/舊設定以「一般」儲存精緻度，讀取時對應為新名稱「一般上色」。 */
+export function normalizeFinishLevel(value: string): FinishLevel {
+  if (value === "一般") return "一般上色";
+  return (finishLevelOptions as readonly string[]).includes(value) ? value as FinishLevel : "一般上色";
+}
 export const qSizeOptions = ["表情貼", "2頭身", "2.5頭身"] as const;
 export const rushLevelOptions = ["一般加急", "中度加急", "高度加急", "極限加急"] as const;
 
@@ -274,7 +280,7 @@ export function countWorkdays(startDate: number, endDate: number) {
 }
 
 export function createArtworkItem(overrides: Partial<ArtworkItem> = {}): ArtworkItem {
-  return { id: crypto.randomUUID?.() ?? `art-${Date.now()}-${Math.random().toString(36).slice(2)}`, characterCount: 1, artScope: "大頭", finishLevel: "一般", qSize: null, note: "", ...overrides };
+  return { id: crypto.randomUUID?.() ?? `art-${Date.now()}-${Math.random().toString(36).slice(2)}`, characterCount: 1, artScope: "大頭", finishLevel: "一般上色", qSize: null, note: "", ...overrides };
 }
 
 export const createBlankCommission = (): Commission => {
@@ -299,7 +305,7 @@ function initialRecord(index: number, queueMonth: string, clientName: string, co
 }
 
 export const initialCommissions: Commission[] = [
-  initialRecord(0, "2026-08", "辣椒", "半身", "鋪色", "5200", "8/16"), initialRecord(1, "2026-08", "Tiffany Su", "雙人水族", "一般", "5600"), initialRecord(2, "2026-08", "けい", "雙人大頭", "一般", "800/1600+"), initialRecord(3, "2026-08", "洛初終", "雙人胸像", "重點色", "900/1800+"), initialRecord(4, "2026-08", "檸檬", "雙人", "塗鴉", "2000/4-5000"), initialRecord(5, "2026-08", "99oo", "胸像＋服設", "重點色", "400/1500↓"), initialRecord(6, "2026-08", "墨蝶", "雙人", "塗鴉", "2000/3500-4500"), initialRecord(7, "2026-08", "崔塵", "未定", "精緻", "1500/?"), initialRecord(8, "2026-09", "歐津恩", "全身", "寫實", "6500/?"), initialRecord(9, "2026-09", "cho.o_min", "小卡", "一般", "700/1400+"), initialRecord(10, "2026-09", "洛初終", "雙人服設", "一般上色", "6200/12400+"), initialRecord(11, "2026-09", "Hong Chiang", "立繪、胸像", "塗鴉、一般", "1300/2600+"), initialRecord(12, "2026-09", "墨弦", "胸像", "一般上色", "500/1000+"), initialRecord(13, "2026-09", "何霖", "雙人", "重點色", "1000/2000+"),
+  initialRecord(0, "2026-08", "辣椒", "半身", "鋪色", "5200", "8/16"), initialRecord(1, "2026-08", "Tiffany Su", "雙人水族", "一般上色", "5600"), initialRecord(2, "2026-08", "けい", "雙人大頭", "一般上色", "800/1600+"), initialRecord(3, "2026-08", "洛初終", "雙人胸像", "重點色", "900/1800+"), initialRecord(4, "2026-08", "檸檬", "雙人", "塗鴉", "2000/4-5000"), initialRecord(5, "2026-08", "99oo", "胸像＋服設", "重點色", "400/1500↓"), initialRecord(6, "2026-08", "墨蝶", "雙人", "塗鴉", "2000/3500-4500"), initialRecord(7, "2026-08", "崔塵", "未定", "精緻", "1500/?"), initialRecord(8, "2026-09", "歐津恩", "全身", "寫實", "6500/?"), initialRecord(9, "2026-09", "cho.o_min", "小卡", "一般上色", "700/1400+"), initialRecord(10, "2026-09", "洛初終", "雙人服設", "一般上色", "6200/12400+"), initialRecord(11, "2026-09", "Hong Chiang", "立繪、胸像", "塗鴉、一般上色", "1300/2600+"), initialRecord(12, "2026-09", "墨弦", "胸像", "一般上色", "500/1000+"), initialRecord(13, "2026-09", "何霖", "雙人", "重點色", "1000/2000+"),
 ];
 
 export function monthLabel(month: string) { const [year, rawMonth] = month.split("-"); return year ? `${year} 年 ${Number(rawMonth)} 月` : "未排定月份"; }
@@ -320,7 +326,7 @@ export function getPendingPaymentCommissions(items: Commission[]) {
 const roundCurrency = (value: number) => Math.round(value);
 
 export function getArtworkItems(commission: Commission): ArtworkItem[] {
-  if (commission.artworkItems?.length) return commission.artworkItems;
+  if (commission.artworkItems?.length) return commission.artworkItems.map((item) => ({ ...item, finishLevel: normalizeFinishLevel(item.finishLevel) }));
   return [];
 }
 
