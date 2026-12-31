@@ -12,7 +12,7 @@ import {
   savePortfolioData,
   subscribePortfolioDoc,
 } from "@/lib/portfolioStore";
-import { ArrowDown, ArrowUp, EyeOff, GripVertical, ImagePlus, LogOut, Star, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardList, EyeOff, GripVertical, ImagePlus, LogOut, Star, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /**
@@ -441,7 +441,10 @@ export default function PortfolioAdminPage() {
             </p>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <a href="#/portfolio" style={{ ...ghostButton, textDecoration: "none" }}>
+            <a href="#/" style={{ ...ghostButton, textDecoration: "none", whiteSpace: "nowrap" }}>
+              <ClipboardList size={14} style={{ verticalAlign: -2 }} /> 委託單管理
+            </a>
+            <a href="#/portfolio" style={{ ...ghostButton, textDecoration: "none", whiteSpace: "nowrap" }}>
               看公開作品集
             </a>
             <button style={ghostButton} onClick={() => void auth.signOut()}>
