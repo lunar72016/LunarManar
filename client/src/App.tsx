@@ -1,4 +1,6 @@
 import ErrorBoundary from "./components/ErrorBoundary";
+import SiteNav from "./components/SiteNav";
+import type { SiteNavRoute } from "./lib/siteNav";
 import { FirebaseAuthProvider } from "./contexts/FirebaseAuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
@@ -28,9 +30,20 @@ function App() {
   const isPortfolioRoute =
     hashRoute === "/portfolio" || hashRoute.startsWith("/portfolio/") || hashRoute.startsWith("/portfolio?");
   const isShareRoute = window.location.pathname.startsWith("/progress/");
+  // 左側整理選單只出現在四個主要頁面，進度分享頁不顯示。
+  const siteNavRoute: SiteNavRoute | null = isShareRoute
+    ? null
+    : isPortfolioRoute
+      ? "portfolio"
+      : isPortfolioAdminRoute
+        ? "portfolio-admin"
+        : isClientRoute
+          ? "client"
+          : "admin";
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">
+        {siteNavRoute && <SiteNav current={siteNavRoute} />}
         {isPortfolioRoute ? (
           <Suspense fallback={null}>
             <PortfolioPage />
