@@ -748,19 +748,6 @@ export default function PortfolioPage() {
               <MoonStar size={20} style={{ color: gold }} />
               {portfolioSettings.artistName}
             </div>
-            <a
-              href="#/client"
-              style={{
-                background: gold,
-                color: pine,
-                borderRadius: 999,
-                padding: "9px 22px",
-                fontWeight: 700,
-                textDecoration: "none",
-              }}
-            >
-              委託單
-            </a>
           </div>
 
           <div className="pf-hero-grid" style={{ marginTop: 30 }}>
@@ -1082,6 +1069,29 @@ export default function PortfolioPage() {
         </footer>
       </div>
 
+      {/* 懸浮委託單按鈕：固定右下角、離邊緣留間距，燈箱開啟時隱藏避免遮擋操作 */}
+      {!lightbox && (
+        <a
+          href="#/client"
+          style={{
+            position: "fixed",
+            right: "calc(22px + env(safe-area-inset-right, 0px))",
+            bottom: "calc(22px + env(safe-area-inset-bottom, 0px))",
+            zIndex: 40,
+            background: gold,
+            color: pine,
+            borderRadius: 999,
+            padding: "13px 28px",
+            fontSize: 15,
+            fontWeight: 700,
+            textDecoration: "none",
+            boxShadow: "0 12px 28px rgba(31,56,44,0.35)",
+            border: "1px solid rgba(255,250,240,0.65)",
+          }}
+        >
+          委託單
+        </a>
+      )}
       {/* Lightbox */}
       {lightbox && (
         <div

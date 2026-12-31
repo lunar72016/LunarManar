@@ -211,3 +211,34 @@
   background: #e7efe4 !important;
   box-shadow: 0 0 0 1px #d4a359 inset;
 }
+
+/* 委託單字級階層（與作品集頁對齊，只調字級/行高，不動欄位尺寸與排版結構）：
+   標題 h1 30–36 / h2 24 / h3 20（維持原 class）；
+   內文・標籤・按鈕 15px；說明文字 13px；輸入框桌機 15px、手機 16px（避免 iOS 聚焦自動放大）。
+   原本 text-sm=14、text-xs=12、社群連結 11px、輸入框 16px 彼此跳動，統一收斂為 15/13 兩級。 */
+.client-portal { font-size: 15px; line-height: 1.65; }
+.client-portal .text-sm { font-size: 15px; }
+.client-portal .text-xs { font-size: 13px; }
+.client-portal label { font-size: 15px; line-height: 1.5; }
+.client-portal [data-slot="button"],
+.client-portal .client-tabs button { font-size: 15px; }
+.client-portal input,
+.client-portal textarea,
+.client-portal [data-slot="select-trigger"] { font-size: 15px; line-height: 1.5; }
+@media (max-width: 767px) {
+  .client-portal input,
+  .client-portal textarea { font-size: 16px; }
+}
+/* Header 上的次要按鈕（重臨畫案）：金邊膠囊，與其他按鈕同風格 */
+.client-portal .client-header-btn {
+  border-radius: 999px !important;
+  border: 1px solid rgba(212,163,89,0.8) !important;
+  background: rgba(212,163,89,0.14) !important;
+  color: #f4e6c6 !important;
+  font-weight: 600;
+  padding-inline: 18px;
+}
+.client-portal .client-header-btn:hover:not(:disabled) {
+  background: rgba(212,163,89,0.3) !important;
+  color: #fffaf0 !important;
+}
