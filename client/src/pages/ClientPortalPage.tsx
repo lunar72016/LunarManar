@@ -263,7 +263,7 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
   return (
     <main className="client-portal min-h-screen bg-[#f6f5ef] px-4 py-6 text-[#283b31] sm:px-8 sm:py-10">
       <section className="mx-auto max-w-3xl">
-        <header className="client-header rounded-[2rem] bg-[#283b31] px-6 py-8 text-[#fffdfa] shadow-[0_18px_48px_rgba(40,59,49,.16)] sm:px-10"><GoldFloralBranch style={{ position: "absolute", top: -18, right: -24, width: 280, opacity: 0.85 }} /><GoldFloralBranch flip style={{ position: "absolute", bottom: -30, left: -30, width: 240, opacity: 0.5 }} />
+        <header className="client-header rounded-[2rem] bg-[#283b31] px-6 py-8 text-[#fffdfa] shadow-[0_18px_48px_rgba(40,59,49,.16)] sm:px-10"><GoldFloralBranch style={{ position: "absolute", top: -30, right: -38, width: 184, opacity: 0.8 }} />
           <div className="flex flex-wrap items-center justify-between gap-3 text-[#dbe8dc]"><div className="flex items-center gap-3"><MoonStar className="h-6 w-6" /><span className="text-xs font-semibold tracking-[.18em]">繪月錄 · 寄墨主入口</span></div><Button type="button" variant="outline" size="sm" className="client-header-btn" onClick={() => { window.location.hash = "/"; }}>重臨畫案</Button></div>
           <h1 className="mt-5 font-display text-3xl sm:text-4xl">把委託內容，交給月光妥善收錄。</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-[#d8e4da]">您可先填寫墨諾函箋，並隨時以 Google 帳號或專屬驗證碼查看自己的畫約進度。</p><div className="max-w-xs"><FloralDivider light /></div>

@@ -465,7 +465,7 @@ function LightboxStage({
 function HeartChevron() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 18, height: 18, display: "block", margin: "10px auto" }}>
-      <path d="M12,20 C6,15.5 3,12.4 3,8.9 C3,6 5.2,4 7.8,4 C9.5,4 11.1,5 12,6.4 C12.9,5 14.5,4 16.2,4 C18.8,4 21,6 21,8.9 C21,12.4 18,15.5 12,20 Z" fill="none" stroke="#c49a58" strokeWidth="1.6" /><circle cx="12" cy="11" r="1.6" fill="#e88ca0" />
+      <path d="M12,20 C6,15.5 3,12.4 3,8.9 C3,6 5.2,4 7.8,4 C9.5,4 11.1,5 12,6.4 C12.9,5 14.5,4 16.2,4 C18.8,4 21,6 21,8.9 C21,12.4 18,15.5 12,20 Z" fill="none" stroke="#c2a15e" strokeWidth="1.6" /><circle cx="12" cy="11" r="1.6" fill="#e88ca0" />
     </svg>
   );
 }
@@ -701,8 +701,8 @@ export default function PortfolioPage() {
             overflow: "hidden",
           }}
         >
-          <GoldFloralBranch style={{ position: "absolute", top: -18, right: -24, width: 300, opacity: 0.9 }} />
-          <GoldFloralBranch flip style={{ position: "absolute", bottom: -30, left: -30, width: 260, opacity: 0.55 }} />
+          {/* 圖樣縮小靠右上，不與左側文字重疊搶視覺重點 */}
+          <GoldFloralBranch style={{ position: "absolute", top: -30, right: -38, width: 188, opacity: 0.82 }} />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative", zIndex: 2 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
               <MoonStar size={20} style={{ color: gold }} />
@@ -803,7 +803,7 @@ export default function PortfolioPage() {
 
         {/* Categories */}
         <section id="portfolio-categories" style={{ background: marbleSage, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
-          <GoldFloralBranch style={{ position: "absolute", top: -26, right: -40, width: 230, opacity: 0.5 }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -64, right: -46, width: 212, opacity: 0.55 }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="作品集" sub="依畫風分類，點進去看範例作品" />
 
@@ -919,7 +919,7 @@ export default function PortfolioPage() {
 
         {/* Pricing */}
         <section id="portfolio-pricing" style={{ background: marbleCream, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
-          <GoldFloralBranch style={{ position: "absolute", top: -26, left: -40, width: 230, opacity: 0.45, transform: "scaleX(-1)" }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -72, left: -52, width: 204, opacity: 0.5, transform: "scaleX(-1)" }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="價目表" />
             <div style={{ maxWidth: 760, margin: "18px auto 0", textAlign: "center", color: graphite, lineHeight: 1.9 }}>
@@ -987,7 +987,7 @@ export default function PortfolioPage() {
 
         {/* Terms */}
         <section id="portfolio-terms" style={{ background: marbleCream, borderRadius: 36, padding: "40px clamp(16px, 4vw, 40px)", marginTop: 48, position: "relative", overflow: "hidden" }}>
-          <GoldFloralBranch flip style={{ position: "absolute", bottom: -34, left: -44, width: 240, opacity: 0.45 }} />
+          <GoldFloralBranch flip style={{ position: "absolute", bottom: -34, left: -44, width: 240, opacity: 0.52 }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="委託須知" />
             <p style={{ textAlign: "center", color: graphite, whiteSpace: "pre-line", marginTop: 14, lineHeight: 1.8 }}>
@@ -1066,8 +1066,8 @@ export default function PortfolioPage() {
             textAlign: "center",
           }}
         >
-          <GoldFloralBranch style={{ position: "absolute", top: -24, right: -30, width: 220, opacity: 0.7 }} />
-          <GoldFloralBranch flip style={{ position: "absolute", bottom: -28, left: -34, width: 200, opacity: 0.5 }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -44, right: -40, width: 188, opacity: 0.62 }} />
+          <GoldFloralBranch flip style={{ position: "absolute", bottom: -44, left: -44, width: 176, opacity: 0.45 }} />
           <div style={{ position: "relative" }}>
             <div
               style={{
