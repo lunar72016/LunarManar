@@ -82,6 +82,7 @@ function SafeImage({
   width,
   height,
   priority = false,
+  hideStatusText = false,
 }: {
   src: string;
   alt: string;
@@ -91,6 +92,8 @@ function SafeImage({
   height?: number;
   /** 燈箱大圖用：插隊優先載入，且載入中佔位要有基本尺寸。 */
   priority?: boolean;
+  /** 敏感內容遮罩下不顯示載入/中斷文字，避免與遮罩文字重疊。 */
+  hideStatusText?: boolean;
 }) {
   const [currentSrc, setCurrentSrc] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -210,8 +213,12 @@ function SafeImage({
           setReloadKey((key) => key + 1);
         }}
       >
-        圖片載入中斷
-        <span style={{ fontSize: 12, opacity: 0.75 }}>點按重新載入</span>
+        {!hideStatusText && (
+          <>
+            圖片載入中斷
+            <span style={{ fontSize: 12, opacity: 0.75 }}>點按重新載入</span>
+          </>
+        )}
       </div>
     );
   }
@@ -235,7 +242,7 @@ function SafeImage({
           borderRadius: style?.borderRadius,
         }}
       >
-        圖片載入中…
+        {hideStatusText ? null : "圖片載入中…"}
       </div>
       {currentSrc !== null && (
         <img
@@ -437,6 +444,7 @@ export default function PortfolioPage() {
                   <SafeImage
                     src={c.coverUrl}
                     alt={c.name}
+                    hideStatusText={c.isSensitive}
                     style={{
                       width: "100%",
                       height: "100%",
@@ -505,6 +513,7 @@ export default function PortfolioPage() {
                       <SafeImage
                         src={a.thumbUrl}
                         alt={a.title || categoryName(a.categoryId)}
+                        hideStatusText={hidden}
                         width={a.width}
                         height={a.height}
                         style={{
@@ -539,12 +548,25 @@ export default function PortfolioPage() {
                       )}
                     </button>
                   </div>
-                  <div style={{ padding: "10px 14px 12px" }}>
+                  <button
+                    onClick={() => (hidden ? reveal(a.id) : setLightbox(a))}
+                    aria-label={hidden ? "敏感內容，點按顯示" : a.title || categoryName(a.categoryId)}
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      textAlign: "left",
+                      padding: "10px 14px 12px",
+                      border: "none",
+                      background: "none",
+                      color: "inherit",
+                      cursor: "pointer",
+                    }}
+                  >
                     <div style={{ fontWeight: 600, height: "1.5em", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                       {a.title || categoryName(a.categoryId)}
                     </div>
                     <div style={{ color: graphite, fontSize: 13 }}>{categoryName(a.categoryId)}</div>
-                  </div>
+                  </button>
                 </div>
               );
             })}

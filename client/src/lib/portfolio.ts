@@ -1,9 +1,9 @@
-// 作品集資料：圖片不放在 GitHub 專案內，全部連回 Muse 公開版載入。
-// 之後更新作品時，改這個檔案的清單即可（圖片網址需先在 Muse 版公開）。
-const IMAGE_BASE =
-  "https://muse.ai/s/cha-hua-zuo-pin-wang-zhan-xqxz75wxy50xwx08/SeMWcw2BsUZt-4USKlqoG1Jb6Y8JYgx6TEDv3lEzDBM/blobs/";
+// 作品集資料：圖片不放在 GitHub 專案內，全部放在 Cloudinary 圖床載入。
+// 之後更新作品時，先把圖片上傳到 Cloudinary（folder: portfolio），再改這個檔案的清單。
+const CLOUDINARY_BASE = "https://res.cloudinary.com/bbvd3eqz/image/upload";
 
-const img = (file: string) => `${IMAGE_BASE}${file}`;
+const img = (artworkId: number, width: number) =>
+  `${CLOUDINARY_BASE}/w_${width},c_limit,f_auto,q_auto/portfolio/artwork-${artworkId}.jpg`;
 
 export interface PortfolioCategory {
   id: number;
@@ -68,24 +68,23 @@ export const portfolioSettings = {
 };
 
 export const portfolioCategories: PortfolioCategory[] = [
-  { id: 1, name: "黑白線稿", description: "純線稿漫畫，無上色", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4Njg3Njg5MC05ZjducGttZS10aHVtYi5qcGc") },
-  { id: 2, name: "重點色", description: "簡單灰階上色，在眼睛、飾品或其他重點小物加做單色點綴", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4Njg4NDU3NS02YXV6cm9vYy10aHVtYi5qcGc") },
-  { id: 3, name: "塗鴉", description: "全彩上色，會有雜線、溢色，可用於繪製簡單背景的插畫", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4Njg4NzkwMS1raWJvc3Zlay10aHVtYi5qcGc") },
-  { id: 4, name: "鋪色", description: "精稿填色塊，僅臉部簡單上色，適用於製作人物設定、三視圖等", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4Njg5MTg4Ni16MDc1NWVucy10aHVtYi5qcGc") },
-  { id: 5, name: "一般平塗", description: "精稿，簡單上色，適用於繪製淡雅風格的人物立繪", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4Njg5NDcwOS12Zjh1NWs4by10aHVtYi5qcGc") },
-  { id: 6, name: "精緻上色", description: "精稿，精緻上色，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4Njg5NjUyMC0yMHBuM3Q0ZS10aHVtYi5qcGc") },
-  { id: 7, name: "寫實厚塗", description: "無線稿，厚塗，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4Njg5OTg5NS0ydXd6dGdvdy10aHVtYi5qcGc") },
-  { id: 8, name: "Q版", description: "可選擇不同頭身比例，可用於繪製表情貼圖", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4NjkwMjIxMS0xcGFwamNxZS10aHVtYi5qcGc") },
-  { id: 9, name: "眼睛條", description: "眼睛特寫，傳達角色神情與情緒，也適用於人物設定圖", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4NjkwMzk2NC13ZGRqMms5by10aHVtYi5qcGc") },
-  { id: 10, name: "手部特寫", description: "", isSensitive: false, coverUrl: img("YXJ0d29ya3MvMTc5ODY4NjkwNjc4MS1hbzJxM2d2YS10aHVtYi5qcGc") },
-  { id: 11, name: "特殊需求", description: "R15、R18等，如血腥、裸露、色情、獵奇等，請提前告知並討論", isSensitive: true, coverUrl: img("YXJ0d29ya3MvMTc5ODY4NjkwODg5Mi1lanM4bnUwZC10aHVtYi5qcGc") },
+  { id: 1, name: "黑白線稿", description: "純線稿漫畫，無上色", isSensitive: false, coverUrl: img(2, 640) },
+  { id: 2, name: "重點色", description: "簡單灰階上色，在眼睛、飾品或其他重點小物加做單色點綴", isSensitive: false, coverUrl: img(4, 640) },
+  { id: 3, name: "塗鴉", description: "全彩上色，會有雜線、溢色，可用於繪製簡單背景的插畫", isSensitive: false, coverUrl: img(6, 640) },
+  { id: 4, name: "鋪色", description: "精稿填色塊，僅臉部簡單上色，適用於製作人物設定、三視圖等", isSensitive: false, coverUrl: img(8, 640) },
+  { id: 5, name: "一般平塗", description: "精稿，簡單上色，適用於繪製淡雅風格的人物立繪", isSensitive: false, coverUrl: img(10, 640) },
+  { id: 6, name: "精緻上色", description: "精稿，精緻上色，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img(12, 640) },
+  { id: 7, name: "寫實厚塗", description: "無線稿，厚塗，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img(14, 640) },
+  { id: 8, name: "Q版", description: "可選擇不同頭身比例，可用於繪製表情貼圖", isSensitive: false, coverUrl: img(16, 640) },
+  { id: 9, name: "眼睛條", description: "眼睛特寫，傳達角色神情與情緒，也適用於人物設定圖", isSensitive: false, coverUrl: img(18, 640) },
+  { id: 10, name: "手部特寫", description: "", isSensitive: false, coverUrl: img(20, 640) },
+  { id: 11, name: "特殊需求", description: "R15、R18等，如血腥、裸露、色情、獵奇等，請提前告知並討論", isSensitive: true, coverUrl: img(22, 640) },
 ];
 
 const artwork = (
   id: number,
   categoryId: number,
   title: string,
-  file: string,
   width: number,
   height: number,
   isSensitive = false,
@@ -94,34 +93,34 @@ const artwork = (
   categoryId,
   title,
   description: "",
-  imageUrl: img(`${file}.qcGc`),
-  thumbUrl: img(`${file}10aHVtYi5qcGc`),
+  imageUrl: img(id, 1600),
+  thumbUrl: img(id, 640),
   width,
   height,
   isSensitive,
 });
 
 export const portfolioArtworks: PortfolioArtwork[] = [
-  artwork(1, 1, "", "YXJ0d29ya3MvMTc5ODY4Njg3MzczMy13dDI2OTd6bC", 1583, 1583),
-  artwork(2, 1, "", "YXJ0d29ya3MvMTc5ODY4Njg3Njg5MC05ZjducGttZS", 855, 1600),
-  artwork(3, 2, "", "YXJ0d29ya3MvMTc5ODY4Njg4NDI3NS02YXV6cm9vYy", 1600, 1600),
-  artwork(4, 2, "", "YXJ0d29ya3MvMTc5ODY4Njg4NDU3NS02YXV6cm9vYy", 1600, 773),
-  artwork(5, 3, "", "YXJ0d29ya3MvMTc5ODY4Njg4NjIwMS1tYm9hdXQzcC", 1101, 1600),
-  artwork(6, 3, "小孔雀", "YXJ0d29ya3MvMTc5ODY4Njg4NzkwMS1raWJvc3Zlay", 1331, 1600),
-  artwork(7, 4, "", "YXJ0d29ya3MvMTc5ODY4Njg4OTg4Ny1lZHlpd295Yy", 1280, 1600),
-  artwork(8, 4, "Cassy Agnes", "YXJ0d29ya3MvMTc5ODY4Njg5MTg4Ni16MDc1NWVucy", 1086, 1600),
-  artwork(9, 5, "", "YXJ0d29ya3MvMTc5ODY4Njg5MzgzNC10dWNyaGY3dS", 1600, 1600),
-  artwork(10, 5, "", "YXJ0d29ya3MvMTc5ODY4Njg5NDcwOS12Zjh1NWs4by", 1280, 1600),
-  artwork(11, 6, "", "YXJ0d29ya3MvMTc5ODY4Njg5NTU4My1vYXg1czJscy", 1255, 1600),
-  artwork(12, 6, "", "YXJ0d29ya3MvMTc5ODY4Njg5NjUyMC0yMHBuM3Q0ZS", 1600, 1280),
-  artwork(13, 7, "", "YXJ0d29ya3MvMTc5ODY4Njg5ODcwNS0yNHFlOG16by", 1600, 1600),
-  artwork(14, 7, "", "YXJ0d29ya3MvMTc5ODY4Njg5OTg5NS0ydXd6dGdvdy", 1024, 1280),
-  artwork(15, 8, "唐槍", "YXJ0d29ya3MvMTc5ODY4NjkwMDc0MS1paTEzOGNzNi", 1600, 1600),
-  artwork(16, 8, "小孔雀狡詰", "YXJ0d29ya3MvMTc5ODY4NjkwMjIxMS0xcGFwamNxZS", 1035, 1026),
-  artwork(17, 9, "歐津恩", "YXJ0d29ya3MvMTc5ODY4NjkwMzAwOS1uems2cHN0by", 1600, 750),
-  artwork(18, 9, "Severina", "YXJ0d29ya3MvMTc5ODY4NjkwMzk2NC13ZGRqMms5by", 1600, 750),
-  artwork(19, 10, "", "YXJ0d29ya3MvMTc5ODY4NjkwNTIwNC15M3IxZnowby", 1067, 1600),
-  artwork(20, 10, "", "YXJ0d29ya3MvMTc5ODY4NjkwNjc4MS1hbzJxM2d2YS", 1600, 1600),
-  artwork(21, 11, "", "YXJ0d29ya3MvMTc5ODY4NjkwODA3NC1rYjVpanA1MC", 1460, 1230, true),
-  artwork(22, 11, "", "YXJ0d29ya3MvMTc5ODY4NjkwODg5Mi1lanM4bnUwZC", 1141, 1600, true),
+  artwork(1, 1, "", 1583, 1583),
+  artwork(2, 1, "", 855, 1600),
+  artwork(3, 2, "", 1600, 1600),
+  artwork(4, 2, "", 1600, 773),
+  artwork(5, 3, "", 1101, 1600),
+  artwork(6, 3, "小孔雀", 1331, 1600),
+  artwork(7, 4, "", 1280, 1600),
+  artwork(8, 4, "Cassy Agnes", 1086, 1600),
+  artwork(9, 5, "", 1600, 1600),
+  artwork(10, 5, "", 1280, 1600),
+  artwork(11, 6, "", 1255, 1600),
+  artwork(12, 6, "", 1600, 1280),
+  artwork(13, 7, "", 1600, 1600),
+  artwork(14, 7, "", 1024, 1280),
+  artwork(15, 8, "唐槍", 1600, 1600),
+  artwork(16, 8, "小孔雀狡詰", 1035, 1026),
+  artwork(17, 9, "歐津恩", 1600, 750),
+  artwork(18, 9, "Severina", 1600, 750),
+  artwork(19, 10, "", 1067, 1600),
+  artwork(20, 10, "", 1600, 1600),
+  artwork(21, 11, "", 1460, 1230, true),
+  artwork(22, 11, "", 1141, 1600, true),
 ];
