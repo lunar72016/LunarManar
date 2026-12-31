@@ -141,7 +141,7 @@ const zh: PortfolioTexts = {
     { name: "手部特寫", description: "單手至手腕", items: [{ label: "線稿" }, { label: "一般上色" }, { label: "精緻上色" }, { label: "寫實厚塗" }] },
     { name: "特殊需求", description: "R15、R18等，如血腥、裸露、色情、獵奇等，請提前告知並討論", items: [{ label: "依需求程度酌收額外費用" }] },
     {
-      name: "角色造型及服裝設計（含立繪）", description: "角色造型與服裝設計，含立繪",
+      name: "角色設計", description: "角色造型與服裝設計，含立繪",
       items: [{ label: "鋪色" }, { label: "一般上色" }, { label: "精緻上色" }, { label: "寫實厚塗" }],
       note: "實際金額會根據精緻度、服裝複雜度、人體範圍等條件調整。",
     },
@@ -254,7 +254,7 @@ Commissions are accepted from adults only; minors must commission through a guar
     { name: "Hand Close-up", description: "One hand, up to the wrist", items: [{ label: "Line Art" }, { label: "Standard Coloring" }, { label: "Detailed Coloring" }, { label: "Realistic Painterly" }] },
     { name: "Special Requests", description: "R15 / R18 content such as gore, nudity, sexual or extreme themes — please discuss in advance", items: [{ label: "Additional fee depending on the request" }] },
     {
-      name: "Character & Costume Design (incl. standing illustration)",
+      name: "Character Design",
       description: "Character styling and costume design, standing illustration included",
       items: [{ label: "Flat Color Base" }, { label: "Standard Coloring" }, { label: "Detailed Coloring" }, { label: "Realistic Painterly" }],
       note: "The final price varies with detail level, costume complexity, body coverage, and similar factors.",
@@ -373,7 +373,7 @@ R15、R18（流血、性的表現、その他特殊なご希望）が必要な�
     { name: "手のアップ", description: "片手・手首まで", items: [{ label: "線画" }, { label: "通常塗り" }, { label: "精密塗り" }, { label: "リアル厚塗り" }] },
     { name: "特殊依頼", description: "R15、R18など（流血、露出、性的表現、猟奇など）は事前にご相談ください", items: [{ label: "内容に応じて追加料金" }] },
     {
-      name: "キャラクター・衣装デザイン（立ち絵込み）",
+      name: "キャラクターデザイン",
       description: "キャラクターの造型と衣装デザイン、立ち絵込み",
       items: [{ label: "ベース塗り" }, { label: "通常塗り" }, { label: "精密塗り" }, { label: "リアル厚塗り" }],
       note: "実際の金額は精密さ、衣装の複雑さ、体の範囲などの条件により調整されます。",
@@ -491,7 +491,7 @@ R15, R18(유혈, 성적 표현 등 기타 요구)이 필요한 경우 추가 요
     { name: "손 클로즈업", description: "한 손, 손목까지", items: [{ label: "선화" }, { label: "일반 채색" }, { label: "정밀 채색" }, { label: "리얼 페인팅" }] },
     { name: "특수 요청", description: "R15, R18 등(유혈, 노출, 성적 표현, 기괴한 주제 등)은 사전에 상담해 주세요", items: [{ label: "요구 정도에 따라 추가 요금" }] },
     {
-      name: "캐릭터·의상 디자인(전신 일러스트 포함)",
+      name: "캐릭터 디자인",
       description: "캐릭터 스타일링과 의상 디자인, 전신 일러스트 포함",
       items: [{ label: "밑색" }, { label: "일반 채색" }, { label: "정밀 채색" }, { label: "리얼 페인팅" }],
       note: "실제 금액은 정밀도, 의상 복잡도, 신체 범위 등 조건에 따라 조정됩니다.",
