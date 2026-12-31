@@ -1,5 +1,5 @@
 import { FloralDivider, GoldFlower, GoldHeroBranch } from "@/components/GoldFloral";
-import { AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Mail, MessageCircle, MoonStar, Palette, X, Youtube } from "lucide-react";
+import { ArrowLeft, AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Mail, MessageCircle, MoonStar, Palette, X, Youtube } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PortfolioArtwork,
@@ -301,7 +301,7 @@ function preloadImage(src: string) {
   img.src = src;
 }
 
-/** 預載某分類全部作品的燈箱大圖（目前每分類 2 張），點開/切換即可立即顯示。 */
+/** 預載某分類全部作品的燈箱大圖，點開/切換即可立即顯示。 */
 function preloadCategoryArtworks(categoryId: number) {
   for (const a of portfolioArtworks) {
     if (a.categoryId === categoryId) preloadImage(a.imageUrl);
@@ -577,6 +577,8 @@ const FALLBACK_RATES: Record<string, number> = { USD: 0.03, JPY: 4.9, KRW: 40 };
 
 export default function PortfolioPage() {
   const [lightbox, setLightbox] = useState<PortfolioArtwork | null>(null);
+  // 分類縮圖預覽：點分類卡先看該分類全部縮圖，點縮圖才開燈箱；關燈箱回預覽。
+  const [previewCategoryId, setPreviewCategoryId] = useState<number | null>(null);
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
   const [lang, setLang] = useState<PortfolioLang>(() => {
     try {
@@ -656,15 +658,41 @@ export default function PortfolioPage() {
 
   const categoryName = (id: number) => t.categoryNames[id] ?? portfolioCategories.find((c) => c.id === id)?.name ?? "";
 
-  // 點分類卡直接開燈箱大圖，從該分類第一張開始；每次開啟重置敏感顯示，
-  // 確保特殊需求一開啟仍是模糊、需點按才顯示。
+  // 點分類卡先開縮圖預覽，讓訪客挑喜歡的作品再放大；每次開啟重置敏感顯示，
+  // 確保特殊需求縮圖與燈箱一開啟仍是模糊、需點按才顯示。
   const openCategory = (id: number) => {
-    const first = portfolioArtworks.find((a) => a.categoryId === id);
-    if (!first) return;
-    preloadCategoryArtworks(id);
+    if (!portfolioArtworks.some((a) => a.categoryId === id)) return;
     setRevealed(new Set());
-    setLightbox(first);
+    setLightbox(null);
+    setPreviewCategoryId(id);
   };
+
+  const previewArtworks = useMemo(
+    () => (previewCategoryId === null ? [] : portfolioArtworks.filter((a) => a.categoryId === previewCategoryId)),
+    [previewCategoryId],
+  );
+
+  const openArtwork = (artwork: PortfolioArtwork) => {
+    preloadImage(artwork.imageUrl);
+    // 每次從預覽點開都重置，敏感作品不因先前看過就直接露出來。
+    setRevealed(new Set());
+    setLightbox(artwork);
+  };
+
+  const closePreview = () => {
+    setLightbox(null);
+    setPreviewCategoryId(null);
+  };
+
+  // 預覽/燈箱開啟時鎖住背景捲動，關閉後還原。
+  useEffect(() => {
+    if (previewCategoryId === null && !lightbox) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [previewCategoryId, lightbox]);
 
   // 燈箱切換範圍是目前作品所屬分類的全部作品。
   const lightboxArtworks = useMemo(
@@ -684,16 +712,20 @@ export default function PortfolioPage() {
   const swipeStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
 
   useEffect(() => {
-    if (!lightbox) return;
+    if (!lightbox && previewCategoryId === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(null);
-      if (e.key === "ArrowRight") navigateLightbox(1);
-      if (e.key === "ArrowLeft") navigateLightbox(-1);
+      // Esc 先關燈箱回縮圖預覽，再按一次才關預覽回作品集。
+      if (e.key === "Escape") {
+        if (lightbox) setLightbox(null);
+        else closePreview();
+      }
+      if (lightbox && e.key === "ArrowRight") navigateLightbox(1);
+      if (lightbox && e.key === "ArrowLeft") navigateLightbox(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lightbox, lightboxArtworks]);
+  }, [lightbox, lightboxArtworks, previewCategoryId]);
 
   const processSteps = t.processSteps;
   const otherTerms: Array<[string, string, boolean]> = [
@@ -716,6 +748,10 @@ export default function PortfolioPage() {
         .pf-tagline{text-wrap:balance;line-height:1.7}
         @media (max-width:820px){.pf-tagline{font-size:13px!important;letter-spacing:.06em!important}}
         .pf-lift:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(31,56,44,.16)}
+        /* 分類縮圖預覽格：手機 2 欄、平板 3 欄、桌機 4 欄 */
+        .pf-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+        @media (min-width:640px){.pf-preview-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+        @media (min-width:1024px){.pf-preview-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
         @media (max-width:820px){
           .pf-hero-grid{grid-template-columns:1fr}
           .pf-hero-visual{width:min(380px,92%)}
@@ -1276,7 +1312,7 @@ export default function PortfolioPage() {
       </div>
 
       {/* 懸浮委託單按鈕：圓形「委」字，固定右下角、離邊緣留間距，燈箱開啟時隱藏避免遮擋操作 */}
-      {!lightbox && (
+      {!lightbox && previewCategoryId === null && (
         <a
           href="#/client"
           aria-label={t.commissionButton}
@@ -1305,6 +1341,161 @@ export default function PortfolioPage() {
         >
           {t.commissionButtonChar}
         </a>
+      )}
+      {/* 分類縮圖預覽：點分類卡先看全部縮圖，點縮圖才開燈箱；關燈箱回到這裡 */}
+      {previewCategoryId !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={categoryName(previewCategoryId)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 55,
+            background: marbleSage,
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            WebkitOverflowScrolling: "touch",
+          }}
+        >
+          <div style={{ maxWidth: 1120, margin: "0 auto", padding: "0 clamp(14px, 4vw, 36px) calc(36px + env(safe-area-inset-bottom, 0px))" }}>
+            <div
+              style={{
+                position: "sticky",
+                top: 0,
+                zIndex: 2,
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                paddingTop: "calc(14px + env(safe-area-inset-top, 0px))",
+                paddingBottom: 12,
+                background: "linear-gradient(180deg, rgba(231,239,228,0.97) 78%, rgba(231,239,228,0))",
+              }}
+            >
+              <button
+                onClick={closePreview}
+                aria-label={t.back}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: pine,
+                  color: cloud,
+                  border: "none",
+                  borderRadius: 999,
+                  padding: "9px 16px 9px 12px",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  flexShrink: 0,
+                  boxShadow: "0 8px 20px rgba(31,56,44,0.25)",
+                }}
+              >
+                <ArrowLeft size={17} />
+                {t.back}
+              </button>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <h2 className="font-display pf-balance" style={{ margin: 0, fontSize: "clamp(20px, 5vw, 28px)", fontWeight: 700, letterSpacing: "0.05em", lineHeight: 1.3 }}>
+                  {categoryName(previewCategoryId)}
+                  <span style={{ marginLeft: 10, background: pine, color: cloud, borderRadius: 999, padding: "2px 10px", fontSize: 12, fontWeight: 600, letterSpacing: 0, verticalAlign: "middle", whiteSpace: "nowrap" }}>
+                    {t.countBadge(previewArtworks.length)}
+                  </span>
+                </h2>
+                <p className="pf-balance" style={{ margin: "2px 0 0", color: graphite, fontSize: 13 }}>
+                  {t.categoryDescriptions[previewCategoryId] ? `${t.categoryDescriptions[previewCategoryId]}・` : ""}{t.previewHint}
+                </p>
+              </div>
+              <button
+                onClick={closePreview}
+                aria-label={t.close}
+                style={{ background: gold, color: pine, border: "none", borderRadius: 999, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="pf-preview-grid" style={{ marginTop: 8 }}>
+              {previewArtworks.map((a, index) => (
+                <button
+                  key={a.id}
+                  onClick={() => openArtwork(a)}
+                  onMouseEnter={() => preloadImage(a.imageUrl)}
+                  onTouchStart={() => preloadImage(a.imageUrl)}
+                  onFocus={() => preloadImage(a.imageUrl)}
+                  aria-label={t.artworkAria(a.title || `${categoryName(a.categoryId)} ${index + 1}`)}
+                  className="pf-lift"
+                  style={{
+                    textAlign: "left",
+                    background: cloud,
+                    border: cardBorder,
+                    borderRadius: cardRadius,
+                    overflow: "hidden",
+                    padding: 0,
+                    color: pine,
+                    position: "relative",
+                    cursor: "pointer",
+                  }}
+                >
+                  <div style={{ position: "relative", aspectRatio: "3 / 4", overflow: "hidden" }}>
+                    <SafeImage
+                      src={a.thumbUrl}
+                      alt={a.title || categoryName(a.categoryId)}
+                      loadingText={t.loading}
+                      loadFailedText={t.loadFailed}
+                      tapToReloadText={t.tapToReload}
+                      hideStatusText={a.isSensitive}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        display: "block",
+                        ...(a.isSensitive ? { filter: "blur(22px)", transform: "scale(1.15)" } : null),
+                      }}
+                    />
+                    {a.isSensitive && (
+                      <span
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 6,
+                          color: cloud,
+                          fontWeight: 600,
+                          fontSize: 14,
+                          textShadow: "0 1px 10px rgba(23,40,31,0.9)",
+                        }}
+                      >
+                        <EyeOff size={22} />
+                        {t.sensitive}
+                      </span>
+                    )}
+                    {a.title && !a.isSensitive && (
+                      <span
+                        style={{
+                          position: "absolute",
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          padding: "22px 12px 9px",
+                          background: "linear-gradient(180deg, transparent, rgba(23,40,31,0.72))",
+                          color: cloud,
+                          fontSize: 13.5,
+                          fontWeight: 600,
+                          letterSpacing: "0.04em",
+                        }}
+                      >
+                        {a.title}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
       {/* Lightbox */}
       {lightbox && (
