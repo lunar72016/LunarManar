@@ -248,3 +248,32 @@
   background: #bd8a45 !important;
   color: #1f382c !important;
 }
+
+/* 多語言排版防溢出：下拉選單改全寬、文字可換行完整顯示（原本 w-fit + nowrap
+   會讓英文長選項如 Standard coloring 撐破欄位被卡片截斷）；
+   按鈕文字可換行；下拉清單不超出視窗寬。 */
+.client-portal [data-slot="select-trigger"] {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 2.5rem;
+  white-space: normal;
+  text-align: left;
+}
+.client-portal [data-slot="select-trigger"] [data-slot="select-value"] {
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow-wrap: break-word;
+}
+.client-portal [data-slot="button"] {
+  white-space: normal;
+  height: auto;
+  min-height: 2.25rem;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+[data-slot="select-content"] { max-width: calc(100vw - 24px); }
+[data-slot="select-item"] { overflow-wrap: break-word; }
