@@ -488,28 +488,19 @@ const HERO_FLOWERS: FlowerSpec[] = [
   { x: 100, y: 238, rotate: -22, s: 1.0, petals: THREE_QUARTER_PETALS, stamens: THREE_QUARTER_STAMENS },
 ];
 
-/** Hero／委託單 header／區塊右上枝條：示意圖比例的高挑淡金燙金線描版。 */
+/** Hero／委託單 header／區塊右上枝條：使用者確認的生成去背圖（Cloudinary 載入，repo 不放圖）。 */
+const GOLD_BRANCH_URL =
+  "https://res.cloudinary.com/bbvd3eqz/image/upload/w_720,c_limit,f_auto,q_auto/portfolio/gold-branch.png";
 export function GoldHeroBranch({ style, className }: { style?: CSSProperties; className?: string }) {
   return (
-    <svg viewBox="0 0 240 380" aria-hidden="true" className={className} style={{ pointerEvents: "none", ...style }}>
-      <GoldFoil w={240} h={380}>
-        <Layered
-          bounds={[-30, -30, 320, 460]}
-          layers={[
-            { content: HERO_STEMS.map((stem, i) => <Tapered key={i} {...stem} />) },
-            ...HERO_LEAVES.map((leaf) => ({
-              content: <PlacedLeaf {...leaf} />,
-              silhouette: <LeafSilhouette {...leaf} />,
-            })),
-            { content: <GoldBud {...HERO_BUD} />, silhouette: <BudSilhouette {...HERO_BUD} /> },
-            ...HERO_FLOWERS.map((flower) => ({
-              content: <PlacedFlower {...flower} />,
-              silhouette: <FlowerSilhouette {...flower} />,
-            })),
-          ]}
-        />
-      </GoldFoil>
-    </svg>
+    <img
+      src={GOLD_BRANCH_URL}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={className}
+      style={{ pointerEvents: "none", userSelect: "none", ...style }}
+    />
   );
 }
 
@@ -617,14 +608,23 @@ function DividerLine({ light }: { light: boolean }) {
 }
 
 export function FloralDivider({ light = false }: { light?: boolean }) {
+  // 使用者確認的生成去背分隔線圖（Cloudinary 載入，repo 不放圖）
   return (
-    <svg viewBox="0 0 280 44" aria-hidden="true" style={{ width: 250, maxWidth: "76%", display: "block", margin: "12px auto 0" }}>
-      <GoldFoil w={280} h={44}>
-        <DividerLine light={light} />
-        <DividerBud x={112} y={30} rotate={-64} s={0.42} />
-        <DividerBud x={168} y={30} rotate={64} s={0.42} />
-        <DividerFlower x={140} y={26} s={0.34} />
-      </GoldFoil>
-    </svg>
+    <img
+      src="https://res.cloudinary.com/bbvd3eqz/image/upload/w_640,c_limit,f_auto,q_auto/portfolio/gold-divider.png"
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      style={{
+        width: 270,
+        maxWidth: "82%",
+        height: "auto",
+        display: "block",
+        margin: "14px auto 2px",
+        opacity: light ? 0.98 : 0.92,
+        pointerEvents: "none",
+        userSelect: "none",
+      }}
+    />
   );
 }
