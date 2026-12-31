@@ -13,7 +13,7 @@ import { getPublicArtworkOptions, normalizePublicArtworkItem } from "@/lib/publi
 import { StudioSettings } from "@/lib/studioSettings";
 import type { PublicScheduleChoice } from "@/pages/ClientPortalPage";
 import { CalendarDays, Check, CheckCircle2, Copy, LoaderCircle, LogIn, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { FloralDivider, GoldFloralBranch } from "@/components/GoldFloral";
+import { FloralDivider, GoldHeroBranch } from "@/components/GoldFloral";
 import { zhTW } from "date-fns/locale";
 import { useEffect, useState } from "react";
 
@@ -89,7 +89,7 @@ export function PublicSubmissionForm({ form, settings, pricingReady, previewAmou
   };
 
   return (
-    <section className="client-card mt-5 rounded-[2rem] border border-[#cfd9cf] bg-[#fffdfa] p-5 shadow-[0_14px_32px_rgba(40,59,49,.06)] sm:p-8"><GoldFloralBranch style={{ position: "absolute", top: -62, right: -48, width: 190, opacity: 0.45 }} />
+    <section className="client-card mt-5 rounded-[2rem] border border-[#cfd9cf] bg-[#fffdfa] p-5 shadow-[0_14px_32px_rgba(40,59,49,.06)] sm:p-8"><GoldHeroBranch style={{ position: "absolute", top: -58, right: -30, height: 196, width: "auto", opacity: 0.55 }} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-display text-2xl">懸榜昭繪</h2><div className="max-w-[220px]"><FloralDivider /></div>

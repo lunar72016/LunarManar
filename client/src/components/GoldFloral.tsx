@@ -491,7 +491,7 @@ const HERO_FLOWERS: FlowerSpec[] = [
 /** Hero／委託單 header／區塊右上枝條：使用者確認的生成去背圖（Cloudinary 載入，repo 不放圖）。 */
 const GOLD_BRANCH_URL =
   "https://res.cloudinary.com/bbvd3eqz/image/upload/w_720,c_limit,f_auto,q_auto/portfolio/gold-branch.png";
-export function GoldHeroBranch({ style, className }: { style?: CSSProperties; className?: string }) {
+export function GoldHeroBranch({ style, className, flip = false }: { style?: CSSProperties; className?: string; flip?: boolean }) {
   return (
     <img
       src={GOLD_BRANCH_URL}
@@ -499,7 +499,7 @@ export function GoldHeroBranch({ style, className }: { style?: CSSProperties; cl
       aria-hidden="true"
       draggable={false}
       className={className}
-      style={{ pointerEvents: "none", userSelect: "none", ...style }}
+      style={{ pointerEvents: "none", userSelect: "none", transform: flip ? "scale(-1,-1)" : undefined, ...style }}
     />
   );
 }
