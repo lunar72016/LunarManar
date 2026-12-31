@@ -6,6 +6,8 @@ import {
   portfolioAvatarUrl,
   portfolioCategories,
   portfolioHeroUrl,
+  portfolioPricing,
+  portfolioPricingNotes,
   portfolioSettings,
 } from "@/lib/portfolio";
 
@@ -609,6 +611,8 @@ const emphasisKeywords = [
   "不予退還",
   "額外費用",
   "大幅改動會酌量加價",
+  "依服飾設定及動作複雜度加價",
+  "背景及光影另外計價",
   "填寫委託單",
   "預估價格",
   "免費修改",
@@ -835,6 +839,16 @@ export default function PortfolioPage() {
                   看作品集
                 </a>
                 <a
+                  href="#portfolio-pricing"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById("portfolio-pricing")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  style={{ border: `1px solid ${gold}`, color: gold, borderRadius: 999, padding: "9px 22px", textDecoration: "none", fontWeight: 600 }}
+                >
+                  價目表
+                </a>
+                <a
                   href="#portfolio-terms"
                   onClick={(e) => {
                     e.preventDefault();
@@ -1003,6 +1017,69 @@ export default function PortfolioPage() {
                     </span>
                   </div>
                 </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Pricing */}
+        <section id="portfolio-pricing" style={{ background: marbleCream, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
+          <GoldFloralBranch style={{ position: "absolute", top: -26, left: -40, width: 230, opacity: 0.45, transform: "scaleX(-1)" }} />
+          <div style={{ position: "relative" }}>
+            <SectionHeading title="價目表" sub="個人收藏授權起價，依畫風與尺寸計費" />
+            <div style={{ maxWidth: 760, margin: "18px auto 0", textAlign: "center", color: graphite, lineHeight: 1.9 }}>
+              {portfolioPricingNotes.map((note) => (
+                <p key={note} style={{ margin: "2px 0" }}>
+                  <EmphasizedText text={note} />
+                </p>
+              ))}
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 16, marginTop: 26 }}>
+              {portfolioPricing.map((group) => (
+                <article
+                  key={group.name}
+                  style={{
+                    background: cloud,
+                    border: cardBorder,
+                    borderRadius: cardRadius,
+                    padding: "20px 22px",
+                    boxShadow: "0 8px 20px rgba(31,56,44,0.07)",
+                  }}
+                >
+                  <h3 className="font-display" style={{ fontSize: 20, fontWeight: 600, margin: 0, letterSpacing: "0.05em" }}>
+                    {group.name}
+                  </h3>
+                  <p style={{ color: graphite, fontSize: 13.5, lineHeight: 1.7, margin: "6px 0 12px", minHeight: "1.7em" }}>
+                    {group.description}
+                  </p>
+                  <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                    {group.items.map((item) => (
+                      <li
+                        key={item.label}
+                        style={{
+                          display: "flex",
+                          alignItems: "baseline",
+                          gap: 8,
+                          padding: "7px 0",
+                          borderTop: "1px dashed rgba(212,163,89,0.4)",
+                          lineHeight: 1.6,
+                        }}
+                      >
+                        <span>
+                          {item.label}
+                          {item.note && <span style={{ color: graphite, fontSize: 13 }}>（{item.note}）</span>}
+                        </span>
+                        <span aria-hidden="true" style={{ flex: 1, borderBottom: "1px dotted rgba(92,110,99,0.35)", transform: "translateY(-3px)" }} />
+                        <strong style={{ fontWeight: 700, color: pine, whiteSpace: "nowrap", textAlign: "right" }}>
+                          {item.price === null
+                            ? "洽談"
+                            : `NT$${item.price.toLocaleString("en-US")}${item.starting ? " 起" : ""}`}
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
               ))}
             </div>
           </div>

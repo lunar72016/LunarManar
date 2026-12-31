@@ -105,6 +105,133 @@ const artwork = (
   isSensitive,
 });
 
+/**
+ * 價目表（來源：Wix 價目表頁，2026-12-31 核對）。
+ * 價格為個人收藏授權起價（NT$）；starting 為 true 表示「起」，
+ * Wix 未標 up 的項目（眼睛條、手部特寫）不加「起」；price 為 null 表示洽談。
+ * 之後改價只改這裡。
+ */
+export interface PortfolioPriceItem {
+  label: string;
+  price: number | null;
+  starting: boolean;
+  note?: string;
+}
+
+export interface PortfolioPriceGroup {
+  name: string;
+  description: string;
+  items: PortfolioPriceItem[];
+}
+
+export const portfolioPricingNotes: string[] = [
+  "以下為個人收藏授權之起價，其他授權方案請見授權說明。",
+  "所有項目皆依服飾設定及動作複雜度加價。",
+  "上色項目的背景及光影另外計價。",
+];
+
+export const portfolioPricing: PortfolioPriceGroup[] = [
+  {
+    name: "寫實厚塗",
+    description: "無線稿，厚塗，強調材質與光影",
+    items: [
+      { label: "頭貼", price: 2200, starting: true },
+      { label: "胸像", price: 2800, starting: true, note: "不含手" },
+      { label: "半身", price: 4500, starting: true },
+      { label: "全身", price: 6500, starting: true },
+    ],
+  },
+  {
+    name: "精緻上色",
+    description: "精稿，精緻上色，強調材質與光影",
+    items: [
+      { label: "頭貼", price: 1200, starting: true },
+      { label: "胸口", price: 1800, starting: true, note: "不含手" },
+      { label: "半身", price: 3200, starting: true },
+      { label: "全身", price: 4200, starting: true },
+    ],
+  },
+  {
+    name: "一般平塗",
+    description: "精稿，簡單上色",
+    items: [
+      { label: "頭貼", price: 1000, starting: true },
+      { label: "胸像", price: 1200, starting: true, note: "不含手" },
+      { label: "半身", price: 1800, starting: true },
+      { label: "全身", price: 2400, starting: true },
+    ],
+  },
+  {
+    name: "鋪色",
+    description: "精稿填色塊，僅臉部簡單上色",
+    items: [
+      { label: "胸像", price: 800, starting: true, note: "不含手" },
+      { label: "半身", price: 1400, starting: true },
+      { label: "全身", price: 1800, starting: true },
+    ],
+  },
+  {
+    name: "塗鴉",
+    description: "全彩上色，會有雜線、溢色",
+    items: [
+      { label: "胸像", price: 800, starting: true, note: "不含手" },
+      { label: "半身", price: 1200, starting: true },
+      { label: "全身", price: 1600, starting: true },
+    ],
+  },
+  {
+    name: "重點色",
+    description: "簡單灰階上色，在眼睛、飾品或其他重點小物加做單色點綴",
+    items: [
+      { label: "胸像", price: 500, starting: true },
+      { label: "半身", price: 800, starting: true },
+      { label: "全身", price: 1400, starting: true },
+    ],
+  },
+  {
+    name: "黑白線稿",
+    description: "純線稿，無上色",
+    items: [
+      { label: "胸像", price: 400, starting: true },
+      { label: "半身", price: 700, starting: true },
+      { label: "全身", price: 1200, starting: true },
+    ],
+  },
+  {
+    name: "Q版",
+    description: "分頭身比例、表情貼",
+    items: [
+      { label: "2頭身", price: 600, starting: true },
+      { label: "2.5頭身", price: 800, starting: true },
+      { label: "表情貼（半身）", price: 200, starting: true },
+    ],
+  },
+  {
+    name: "眼睛條",
+    description: "一雙",
+    items: [
+      { label: "重點色", price: 500, starting: false },
+      { label: "精緻上色", price: 800, starting: false, note: "含髮絲" },
+      { label: "寫實厚塗", price: 1500, starting: false, note: "含髮絲光影" },
+    ],
+  },
+  {
+    name: "手部特寫",
+    description: "單手至手腕",
+    items: [
+      { label: "線稿", price: 100, starting: false },
+      { label: "一般上色", price: 300, starting: false },
+      { label: "精緻上色", price: 500, starting: false },
+      { label: "寫實厚塗", price: 800, starting: false },
+    ],
+  },
+  {
+    name: "特殊需求",
+    description: "R15、R18等，如血腥、裸露、色情、獵奇等，請提前告知並討論",
+    items: [{ label: "依需求程度酌收額外費用", price: null, starting: false }],
+  },
+];
+
 export const portfolioArtworks: PortfolioArtwork[] = [
   artwork(1, 1, "", 1583, 1583),
   artwork(2, 1, "", 855, 1600),
