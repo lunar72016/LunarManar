@@ -429,22 +429,62 @@ export function GoldSprig({ style }: { style?: CSSProperties }) {
   );
 }
 
-/** 名片式分隔線（原版）：手繪漸細金線＋中央側面小花，兩側花苞由分枝托起。 */
+/*
+ * 名片式分隔線：還原 PR #10–#18 的原版（使用者指定，2026-12-31）。
+ * 直金線內側端各臥一枚小花苞貼著線（苞尖落在金線上、苞基朝中央
+ * 微垂），中央一朵正面五瓣小花，外側端點金點。
+ * 花苞與小花用原版路徑，不套用新版圖騰元件，避免幾何跑掉。
+ */
+function DividerBud({ x, y, rotate, s }: { x: number; y: number; rotate: number; s: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.4">
+      <path d="M0,0 C-8,-10 -9,-26 0,-38 C9,-26 8,-10 0,0 Z" fill="rgba(255,251,240,0.05)" />
+      <path d="M0,-3 C-2,-14 -2,-26 0,-35 M0,-3 C3,-13 4,-24 3,-33 M0,-3 C-4,-12 -5,-22 -4,-31" stroke={goldLineSoft} strokeWidth="0.8" />
+      <path d="M-6,-2 C-3,3 3,3 6,-2" stroke={goldLineSoft} strokeWidth="1" />
+    </g>
+  );
+}
+
+function DividerFlower({ x, y, s }: { x: number; y: number; s: number }) {
+  const petal = "M0,0 C-16,-8 -22,-30 -13,-46 C-6,-58 6,-58 13,-46 C22,-30 16,-8 0,0 Z";
+  const veins = [
+    "M0,-4 C-4,-18 -6,-34 -4,-50",
+    "M0,-4 C0,-20 0,-38 0,-54",
+    "M0,-4 C4,-18 6,-34 4,-50",
+    "M0,-4 C-8,-14 -13,-28 -13,-42",
+    "M0,-4 C8,-14 13,-28 13,-42",
+  ];
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.5">
+      {[0, 72, 144, 216, 288].map((r) => (
+        <g key={r} transform={`rotate(${r})`}>
+          <path d={petal} fill="rgba(255,251,240,0.05)" />
+          {veins.map((v) => (
+            <path key={v} d={v} stroke={goldLineSoft} strokeWidth="0.8" />
+          ))}
+        </g>
+      ))}
+      {[-14, -7, 0, 7, 14].map((dx, i) => (
+        <g key={dx}>
+          <path d={`M0,0 Q${dx * 0.5},${-8 - (i % 2) * 3} ${dx},${-13 - (i % 2) * 4}`} stroke={goldLineSoft} strokeWidth="0.9" />
+          <circle cx={dx} cy={-14 - (i % 2) * 4} r="1.7" fill={goldLine} stroke="none" />
+        </g>
+      ))}
+      <circle r="2.4" fill="#e88ca0" stroke="none" opacity="0.9" />
+    </g>
+  );
+}
+
 export function FloralDivider({ light = false }: { light?: boolean }) {
-  void light;
+  const line = light ? "rgba(212,163,89,0.85)" : "rgba(196,154,88,0.8)";
   return (
     <svg viewBox="0 0 280 44" aria-hidden="true" style={{ width: 250, maxWidth: "76%", display: "block", margin: "12px auto 0" }}>
-      <Tapered p={[[6, 26], [42, 21], [80, 21], [110, 24]]} w0={0.7} w1={1.25} bulge={0.35} seed={13} />
-      <Tapered p={[[170, 24], [200, 21], [238, 21], [274, 26]]} w0={1.25} w1={0.7} bulge={0.35} seed={14} />
-      <circle cx="6" cy="26" r="2" fill={goldLine} />
-      <circle cx="274" cy="26" r="2" fill={goldLine} />
-      <Tapered p={[[102, 23], [98, 18], [95, 14], [94, 10]]} w0={1.0} w1={0.5} bulge={0.25} seed={15} />
-      <Tapered p={[[178, 23], [182, 18], [185, 14], [186, 10]]} w0={1.0} w1={0.5} bulge={0.25} seed={16} />
-      <GoldBud x={94} y={10} rotate={-32} s={0.44} />
-      <GoldBud x={186} y={10} rotate={32} s={0.44} />
-      <g transform="translate(140 32) rotate(-9) scale(0.5)">
-        <Flower petals={SIDE_PETALS} stamens={SIDE_STAMENS} />
-      </g>
+      <path d="M6,24 H104 M176,24 H274" stroke={line} strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="6" cy="24" r="2" fill={line} />
+      <circle cx="274" cy="24" r="2" fill={line} />
+      <DividerBud x={112} y={30} rotate={-64} s={0.42} />
+      <DividerBud x={168} y={30} rotate={64} s={0.42} />
+      <DividerFlower x={140} y={26} s={0.34} />
     </svg>
   );
 }
