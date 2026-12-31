@@ -139,6 +139,10 @@
   color: #fffaf0 !important;
 }
 .client-portal .client-header > *:not(svg) { position: relative; z-index: 1; }
+/* 手機版 header 枝條縮小靠右上，不遮標題與說明文字 */
+@media (max-width: 820px) {
+  .client-portal .client-header-branch { height: 210px !important; right: -56px !important; top: -18px !important; opacity: 0.85 !important; }
+}
 .client-portal .client-header h1 { color: #fffaf0; letter-spacing: 0.04em; }
 .client-portal .client-tabs {
   border: 1px solid rgba(212,163,89,0.45) !important;
