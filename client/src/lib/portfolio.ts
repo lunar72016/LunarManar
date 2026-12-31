@@ -268,4 +268,12 @@ export const portfolioArtworks: PortfolioArtwork[] = [
   artwork(20, 10, "", 1600, 1600),
   artwork(21, 11, "", 1460, 1230, true),
   artwork(22, 11, "", 1141, 1600, true),
+  artwork(23, 1, "", 1080, 1019),
+  artwork(24, 1, "", 1200, 1600),
+  artwork(25, 1, "", 1600, 1429),
+  artwork(26, 1, "百芊眠", 1216, 1600),
+  artwork(27, 1, "百花離", 1237, 1600),
+  artwork(28, 1, "", 1600, 1174),
+  artwork(29, 1, "", 1200, 1600),
+  artwork(30, 1, "", 1215, 1600),
 ];
