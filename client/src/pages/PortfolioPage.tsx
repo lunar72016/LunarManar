@@ -788,6 +788,8 @@ export default function PortfolioPage() {
               aria-label="Language"
               style={{
                 display: "flex",
+                flexWrap: "wrap",
+                maxWidth: "100%",
                 gap: 2,
                 background: "rgba(23,40,31,0.55)",
                 border: "1px solid rgba(212,163,89,0.55)",
@@ -1020,7 +1022,7 @@ export default function PortfolioPage() {
                         gap: 8,
                       }}
                     >
-                      <span className="font-display pf-balance" style={{ fontSize: lang === "en" ? 15 : 18, fontWeight: 600, letterSpacing: "0.06em", lineHeight: 1.3, minWidth: 0 }}>{categoryName(c.id)}</span>
+                      <span className="font-display pf-balance" style={{ fontSize: lang === "en" ? 13.5 : 18, fontWeight: 600, letterSpacing: lang === "en" ? "0.01em" : "0.06em", overflowWrap: "break-word", lineHeight: 1.3, minWidth: 0 }}>{categoryName(c.id)}</span>
                       <svg viewBox="0 0 80 80" aria-hidden="true" style={{ width: 30, height: 30, flexShrink: 0 }}>
                         <GoldFlower x={40} y={44} s={0.42} rotate={16} />
                       </svg>
