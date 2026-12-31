@@ -233,7 +233,7 @@ export const portfolioPricing: PortfolioPriceGroup[] = [
     items: [{ label: "依需求程度酌收額外費用", price: null, starting: false }],
   },
   {
-    name: "角色造型及服裝設計（含立繪）",
+    name: "角色設計",
     description: "角色造型與服裝設計，含立繪",
     items: [
       { label: "鋪色", price: 2800, starting: true },

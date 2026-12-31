@@ -23,7 +23,7 @@ describe("portfolio data", () => {
   it("has a price group for every category in category order, plus character design last", () => {
     const categoryNames = portfolioCategories.map((c) => c.name);
     expect(portfolioPricing.slice(0, categoryNames.length).map((g) => g.name)).toEqual(categoryNames);
-    expect(portfolioPricing[portfolioPricing.length - 1].name).toBe("角色造型及服裝設計（含立繪）");
+    expect(portfolioPricing[portfolioPricing.length - 1].name).toBe("角色設計");
     expect(portfolioPricing).toHaveLength(categoryNames.length + 1);
     for (const group of portfolioPricing) {
       expect(group.items.length).toBeGreaterThan(0);
