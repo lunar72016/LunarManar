@@ -2,7 +2,7 @@ import { useFirebaseAuth } from "@/contexts/FirebaseAuthContext";
 import { Button } from "@/components/ui/button";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Archive, Cloud, CloudOff, Inbox, LayoutDashboard, ListTree, LogOut, PanelLeft, RefreshCw, Settings2, Trash2 } from "lucide-react";
+import { Archive, Cloud, CloudOff, Images, Inbox, LayoutDashboard, ListTree, LogOut, PanelLeft, RefreshCw, Settings2, Trash2 } from "lucide-react";
 
 export type WorkspaceView = "dashboard" | "board" | "archive" | "intake" | "trash" | "settings";
 
@@ -49,5 +49,5 @@ function WorkspaceHeader({ activeView, syncState }: { activeView: WorkspaceView;
   const item = menuItems.find((menuItem) => menuItem.id === activeView) ?? menuItems[0];
   const sync = syncState === "synced" ? { label: "已同步", icon: Cloud, tone: "text-[#355b48] bg-[#dce9dc]" } : syncState === "pending" ? { label: "同步中", icon: RefreshCw, tone: "text-[#456153] bg-[#edf2ed]" } : syncState === "offline" ? { label: "離線快取", icon: CloudOff, tone: "text-[#8e4932] bg-[#fff0e9]" } : syncState === "connecting" ? { label: "連線中，可先作業", icon: RefreshCw, tone: "text-[#456153] bg-[#edf2ed]" } : { label: "讀取資料", icon: RefreshCw, tone: "text-[#456153] bg-[#edf2ed]" };
   const SyncIcon = sync.icon;
-  return <header className="sticky top-0 z-20 flex h-[70px] items-center justify-between border-b border-[#cfd9cf] bg-[#fffdfa]/92 px-4 backdrop-blur-xl sm:px-7"><div className="flex items-center gap-3">{isMobile && <SidebarTrigger className="rounded-xl border border-[#cfd9cf] bg-[#fffdfa]" />}<p className="font-display text-xl font-semibold text-[#283b31]">{item.label}</p></div><div className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ${sync.tone}`}><SyncIcon className={`h-3.5 w-3.5 ${syncState === "pending" || syncState === "loading" ? "animate-spin" : ""}`} />{sync.label}</div></header>;
+  return <header className="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[#cfd9cf] bg-[#fffdfa]/92 px-4 backdrop-blur-xl sm:px-7"><div className="flex items-center gap-3">{isMobile && <SidebarTrigger className="rounded-xl border border-[#cfd9cf] bg-[#fffdfa]" />}<p className="font-display text-xl font-semibold text-[#283b31]">{item.label}</p></div><div className="flex items-center gap-2 sm:gap-3"><Button asChild className="rounded-full bg-[#1f382c] px-4 text-[#d4a359] shadow-[0_8px_20px_rgba(31,56,44,.22)] hover:bg-[#283b31] hover:text-[#f4cf8d] sm:px-5"><a href="#/portfolio"><Images className="mr-1.5 h-4 w-4" />作品集</a></Button><div className={`hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium sm:flex ${sync.tone}`}><SyncIcon className={`h-3.5 w-3.5 ${syncState === "pending" || syncState === "loading" ? "animate-spin" : ""}`} />{sync.label}</div></div></header>;
 }
