@@ -9,8 +9,9 @@ describe("懸榜昭繪送件完成確認", () => {
     const form = source("client/src/components/PublicSubmissionForm.tsx");
     expect(form).toContain("function SubmissionCompleteDialog");
     expect(form).toContain('<Dialog open={Boolean(code)}');
-    expect(form).toContain("墨諾函箋已送達");
-    expect(form).toContain("複製對契符節");
+    const i18n = source("client/src/lib/clientI18n.ts");
+    expect(i18n).toContain("墨諾函箋已送達");
+    expect(i18n).toContain("複製對契符節");
     expect(form).not.toContain("function ResultCodeCard");
   });
 

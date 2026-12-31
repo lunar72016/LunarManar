@@ -22,7 +22,7 @@ describe("繪月錄書畫語彙", () => {
   });
 
   it("以寄墨主取代可見的委託人入口文案", () => {
-    const portal = source("client/src/pages/ClientPortalPage.tsx");
+    const portal = source("client/src/lib/clientI18n.ts");
     const dialog = source("client/src/components/CommissionDialog.tsx");
     expect(portal).toContain("寄墨主入口規則");
     expect(dialog).toContain("請填寫寄墨主姓名");
