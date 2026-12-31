@@ -73,15 +73,15 @@ export const portfolioSettings = {
 
 export const portfolioCategories: PortfolioCategory[] = [
   { id: 1, name: "黑白線稿", description: "純線稿漫畫，無上色", isSensitive: false, coverUrl: img(23, 640) },
-  { id: 2, name: "重點色", description: "簡單灰階上色，在眼睛、飾品或其他重點小物加做單色點綴", isSensitive: false, coverUrl: img(4, 640) },
+  { id: 2, name: "重點色", description: "簡單灰階上色，在眼睛、飾品或其他重點小物加做單色點綴", isSensitive: false, coverUrl: img(3, 640) },
   { id: 3, name: "塗鴉", description: "全彩上色，會有雜線、溢色，可用於繪製簡單背景的插畫", isSensitive: false, coverUrl: img(75, 640) },
-  { id: 4, name: "鋪色", description: "精稿填色塊，僅臉部簡單上色，適用於製作人物設定、三視圖等", isSensitive: false, coverUrl: img(89, 640) },
-  { id: 5, name: "一般上色", description: "精稿，簡單上色，適用於繪製淡雅風格的人物立繪", isSensitive: false, coverUrl: img(115, 640) },
-  { id: 6, name: "精緻上色", description: "精稿，精緻上色，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img(139, 640) },
-  { id: 7, name: "寫實厚塗", description: "無線稿，厚塗，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img(14, 640) },
+  { id: 4, name: "鋪色", description: "精稿填色塊，僅臉部簡單上色，適用於製作人物設定、三視圖等", isSensitive: false, coverUrl: img(92, 640) },
+  { id: 5, name: "一般上色", description: "精稿，簡單上色，適用於繪製淡雅風格的人物立繪", isSensitive: false, coverUrl: img(118, 640) },
+  { id: 6, name: "精緻上色", description: "精稿，精緻上色，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img(140, 640) },
+  { id: 7, name: "寫實厚塗", description: "無線稿，厚塗，強調材質與光影，適合頭貼、精美插畫", isSensitive: false, coverUrl: img(151, 640) },
   { id: 8, name: "Q版", description: "可選擇不同頭身比例，可用於繪製表情貼圖", isSensitive: false, coverUrl: img(166, 640) },
   { id: 9, name: "眼睛條", description: "眼睛特寫，傳達角色神情與情緒，也適用於人物設定圖", isSensitive: false, coverUrl: img(18, 640) },
-  { id: 10, name: "手部特寫", description: "", isSensitive: false, coverUrl: img(20, 640) },
+  { id: 10, name: "手部特寫", description: "", isSensitive: false, coverUrl: img(172, 640) },
   { id: 11, name: "特殊需求", description: "R15、R18等，如血腥、裸露、色情、獵奇等，請提前告知並討論", isSensitive: true, coverUrl: img(22, 640) },
 ];
 
