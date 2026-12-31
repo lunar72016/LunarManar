@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, EyeOff, MoonStar, X } from "lucide-react";
+import { AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Mail, MessageCircle, MoonStar, Palette, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PortfolioArtwork,
@@ -635,6 +635,57 @@ function EmphasizedText({ text }: { text: string }) {
   );
 }
 
+/**
+ * 須知條列排版（hanging indent）：• 固定在最左側，換行文字對齊 • 後的文字起點，
+ * 不會跑到 • 底下。原文以「・」開頭的行是條列項；注意事項每行都分項；
+ * 非條列行（小標題、括號補充）維持段落呈現。文字內容不改，只分項與排版。
+ */
+function TermsText({ text, bulletAllLines = false }: { text: string; bulletAllLines?: boolean }) {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const blocks: Array<{ type: "heading" | "bullet" | "note"; text: string }> = lines.map((line) => {
+    if (line.startsWith("・")) return { type: "bullet", text: line.slice(1).trim() };
+    if (bulletAllLines) return { type: "bullet", text: line };
+    if (line.startsWith("（")) return { type: "note", text: line };
+    return { type: "heading", text: line };
+  });
+  return (
+    <div style={{ lineHeight: 1.85 }}>
+      {blocks.map((block, i) => {
+        if (block.type === "heading") {
+          return (
+            <p key={i} style={{ margin: i === 0 ? "0 0 8px" : "16px 0 8px", fontWeight: 600 }}>
+              <EmphasizedText text={block.text} />
+            </p>
+          );
+        }
+        if (block.type === "note") {
+          return (
+            <p key={i} style={{ margin: "6px 0 0", paddingLeft: "1.35em", color: graphite, fontSize: 14 }}>
+              <EmphasizedText text={block.text} />
+            </p>
+          );
+        }
+        return (
+          <div
+            key={i}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1em 1fr",
+              columnGap: "0.35em",
+              marginTop: i === 0 ? 0 : 8,
+            }}
+          >
+            <span aria-hidden="true" style={{ color: "#c49a58", fontWeight: 700, lineHeight: 1.85 }}>•</span>
+            <span>
+              <EmphasizedText text={block.text} />
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const marbleSage =
   "linear-gradient(135deg, rgba(255,255,255,0.55), rgba(255,255,255,0) 42%), repeating-linear-gradient(115deg, rgba(92,138,109,0.10) 0 2px, transparent 2px 90px), repeating-linear-gradient(24deg, rgba(212,163,89,0.10) 0 1px, transparent 1px 130px), linear-gradient(160deg, #e7efe4, #dfe9dc 55%, #eef3ea)";
 const marbleCream =
@@ -1006,7 +1057,7 @@ export default function PortfolioPage() {
                   }}
                 >
                   <h3 className="font-display" style={{ fontSize: 20, fontWeight: 600, marginTop: 0, letterSpacing: "0.05em" }}>{title}</h3>
-                  <p style={{ whiteSpace: "pre-line", lineHeight: 1.85, margin: 0 }}><EmphasizedText text={text} /></p>
+                  <TermsText text={text} bulletAllLines={title === "注意事項"} />
                 </article>
               ))}
             </div>
@@ -1062,12 +1113,74 @@ export default function PortfolioPage() {
             </div>
             <FloralDivider light />
             <p style={{ opacity: 0.85, letterSpacing: "0.14em", fontSize: 14, marginTop: 14 }}>{portfolioSettings.tagline}</p>
-            <a
-              href="#/client"
-              style={{ background: gold, color: pine, borderRadius: 999, padding: "11px 30px", fontWeight: 700, textDecoration: "none", display: "inline-block", marginTop: 10 }}
+            {/* 聯絡方式：皆為公開可查證的帳號（Clibo 公開頁、DeviantArt 個人頁連回 Wix、Threads） */}
+            <nav
+              aria-label="聯絡方式"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "center",
+                gap: 10,
+                marginTop: 22,
+                maxWidth: 640,
+                marginLeft: "auto",
+                marginRight: "auto",
+              }}
             >
-              委託單
-            </a>
+              {[
+                { icon: <Mail size={16} />, label: "lunar72016@gmail.com", href: "mailto:lunar72016@gmail.com" },
+                { icon: <AtSign size={16} />, label: "Threads @liu_mu_ying", href: "https://www.threads.com/@liu_mu_ying" },
+                { icon: <Facebook size={16} />, label: "Facebook 柳慕縈", href: "https://www.facebook.com/profile.php?id=100069303396658" },
+                { icon: <Palette size={16} />, label: "DeviantArt MuIng830", href: "https://www.deviantart.com/muing830" },
+              ].map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 7,
+                    border: "1px solid rgba(212,163,89,0.65)",
+                    color: cloud,
+                    borderRadius: 999,
+                    padding: "8px 16px",
+                    fontSize: 14,
+                    textDecoration: "none",
+                    background: "rgba(248,249,250,0.06)",
+                  }}
+                >
+                  <span style={{ color: gold, display: "inline-flex" }}>{item.icon}</span>
+                  {item.label}
+                </a>
+              ))}
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 7,
+                  border: "1px solid rgba(212,163,89,0.65)",
+                  color: cloud,
+                  borderRadius: 999,
+                  padding: "8px 16px",
+                  fontSize: 14,
+                  background: "rgba(248,249,250,0.06)",
+                }}
+              >
+                <span style={{ color: gold, display: "inline-flex" }}>
+                  <MessageCircle size={16} />
+                </span>
+                LINE ID：lunar72016
+              </span>
+            </nav>
+            <div style={{ borderTop: "1px solid rgba(212,163,89,0.35)", marginTop: 30, paddingTop: 18 }}>
+              <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.8, opacity: 0.75 }}>
+                © 2026 柳慕縈｜Ling. All rights reserved.
+                <br />
+                本站作品未經授權請勿轉載、複製或用於商業用途。
+              </p>
+            </div>
           </div>
         </footer>
       </div>
