@@ -1,4 +1,4 @@
-import { FloralDivider, GoldFloralBranch, GoldFlower, GoldHeroBranch, GoldSprig } from "@/components/GoldFloral";
+import { FloralDivider, GoldFlower, GoldHeroBranch } from "@/components/GoldFloral";
 import { AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Mail, MessageCircle, MoonStar, Palette, X, Youtube } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -802,7 +802,7 @@ export default function PortfolioPage() {
                   style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 18%", display: "block" }}
                 />
               </div>
-              <GoldSprig style={{ position: "absolute", right: -14, top: 14, width: 58, height: 58, filter: "drop-shadow(0 1px 3px rgba(23,40,31,0.55))" }} />
+              <GoldHeroBranch style={{ position: "absolute", right: -8, top: -6, height: 96, width: "auto", opacity: 0.9, filter: "drop-shadow(0 1px 3px rgba(23,40,31,0.55))" }} />
             </div>
           </div>
         </header>
@@ -849,7 +849,7 @@ export default function PortfolioPage() {
                           justifyContent: "center",
                         }}
                       >
-                        <GoldFloralBranch style={{ position: "absolute", width: "88%", opacity: 0.85 }} />
+                        <GoldHeroBranch style={{ position: "absolute", right: "3%", top: "4%", height: "92%", width: "auto", opacity: 0.85 }} />
                         <span
                           style={{
                             position: "relative",
@@ -1072,8 +1072,8 @@ export default function PortfolioPage() {
             textAlign: "center",
           }}
         >
-          <GoldFloralBranch style={{ position: "absolute", top: -44, right: -40, width: 188, opacity: 0.62 }} />
-          <GoldFloralBranch flip style={{ position: "absolute", bottom: -44, left: -44, width: 176, opacity: 0.45 }} />
+          <GoldHeroBranch style={{ position: "absolute", top: -54, right: -28, height: 238, width: "auto", opacity: 0.8 }} />
+          <GoldHeroBranch flip style={{ position: "absolute", bottom: -54, left: -28, height: 218, width: "auto", opacity: 0.55 }} />
           <div style={{ position: "relative" }}>
             <div
               style={{
