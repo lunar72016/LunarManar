@@ -3,6 +3,7 @@ import { ArrowLeft, AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Instagr
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PortfolioArtwork,
+  PortfolioCategory,
   portfolioArtworks,
   portfolioAvatarUrl,
   portfolioCategories,
@@ -302,8 +303,8 @@ function preloadImage(src: string) {
 }
 
 /** 預載某分類全部作品的燈箱大圖，點開/切換即可立即顯示。 */
-function preloadCategoryArtworks(categoryId: number) {
-  for (const a of portfolioArtworks) {
+function preloadCategoryArtworks(categoryId: number, artworks: PortfolioArtwork[] = portfolioArtworks) {
+  for (const a of artworks) {
     if (a.categoryId === categoryId) preloadImage(a.imageUrl);
   }
 }
@@ -591,6 +592,28 @@ export default function PortfolioPage() {
   const t = portfolioTexts[lang];
   // 即時匯率（1 TWD = ? USD/JPY/KRW）；null 表示尚未取得或失敗（用備援值）。
   const [rates, setRates] = useState<Record<string, number> | null>(null);
+  // 作品資料：先用靜態清單立即顯示，Firestore 有資料再換上（管理頁維護）；
+  // 讀取失敗或尚未匯入時維持靜態資料，公開頁不空白。
+  const [categories, setCategories] = useState<PortfolioCategory[]>(portfolioCategories);
+  const [artworks, setArtworks] = useState<PortfolioArtwork[]>(portfolioArtworks);
+
+  useEffect(() => {
+    let unsubscribe: (() => void) | null = null;
+    let cancelled = false;
+    void import("@/lib/portfolioStore")
+      .then(({ subscribePortfolioData }) => {
+        if (cancelled) return;
+        unsubscribe = subscribePortfolioData((data) => {
+          setCategories(data.categories);
+          setArtworks(data.artworks);
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, []);
   const [rateDate, setRateDate] = useState<string>("");
 
   useEffect(() => {
@@ -652,24 +675,24 @@ export default function PortfolioPage() {
 
   const counts = useMemo(() => {
     const map = new Map<number, number>();
-    for (const a of portfolioArtworks) map.set(a.categoryId, (map.get(a.categoryId) ?? 0) + 1);
+    for (const a of artworks) map.set(a.categoryId, (map.get(a.categoryId) ?? 0) + 1);
     return map;
-  }, []);
+  }, [artworks]);
 
-  const categoryName = (id: number) => t.categoryNames[id] ?? portfolioCategories.find((c) => c.id === id)?.name ?? "";
+  const categoryName = (id: number) => t.categoryNames[id] ?? categories.find((c) => c.id === id)?.name ?? "";
 
   // 點分類卡先開縮圖預覽，讓訪客挑喜歡的作品再放大；每次開啟重置敏感顯示，
   // 確保特殊需求縮圖與燈箱一開啟仍是模糊、需點按才顯示。
   const openCategory = (id: number) => {
-    if (!portfolioArtworks.some((a) => a.categoryId === id)) return;
+    if (!artworks.some((a) => a.categoryId === id)) return;
     setRevealed(new Set());
     setLightbox(null);
     setPreviewCategoryId(id);
   };
 
   const previewArtworks = useMemo(
-    () => (previewCategoryId === null ? [] : portfolioArtworks.filter((a) => a.categoryId === previewCategoryId)),
-    [previewCategoryId],
+    () => (previewCategoryId === null ? [] : artworks.filter((a) => a.categoryId === previewCategoryId)),
+    [artworks, previewCategoryId],
   );
 
   const openArtwork = (artwork: PortfolioArtwork) => {
@@ -696,8 +719,8 @@ export default function PortfolioPage() {
 
   // 燈箱切換範圍是目前作品所屬分類的全部作品。
   const lightboxArtworks = useMemo(
-    () => (lightbox ? portfolioArtworks.filter((a) => a.categoryId === lightbox.categoryId) : []),
-    [lightbox],
+    () => (lightbox ? artworks.filter((a) => a.categoryId === lightbox.categoryId) : []),
+    [artworks, lightbox],
   );
 
   const reveal = (id: number) => setRevealed((prev) => new Set(prev).add(id));
@@ -880,7 +903,7 @@ export default function PortfolioPage() {
               >
                 <div className="font-display pf-balance" style={{ fontSize: 22, fontWeight: 600 }}>{t.statsTitle}</div>
                 <div className="pf-balance" style={{ opacity: 0.85, marginTop: 6, lineHeight: 1.7 }}>
-                  {t.statsLine(portfolioCategories.length, portfolioArtworks.length)}
+                  {t.statsLine(categories.length, artworks.length)}
                 </div>
               </div>
             </div>
@@ -922,13 +945,13 @@ export default function PortfolioPage() {
             <SectionHeading title={t.portfolioTitle} sub={t.portfolioSub} />
 
             <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: 16, marginTop: 24 }}>
-              {portfolioCategories.map((c) => (
+              {categories.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => openCategory(c.id)}
-                  onMouseEnter={() => preloadCategoryArtworks(c.id)}
-                  onTouchStart={() => preloadCategoryArtworks(c.id)}
-                  onFocus={() => preloadCategoryArtworks(c.id)}
+                  onMouseEnter={() => preloadCategoryArtworks(c.id, artworks)}
+                  onTouchStart={() => preloadCategoryArtworks(c.id, artworks)}
+                  onFocus={() => preloadCategoryArtworks(c.id, artworks)}
                   aria-label={t.categoryAria(categoryName(c.id))}
                   className="pf-lift"
                   style={{

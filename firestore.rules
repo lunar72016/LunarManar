@@ -31,6 +31,13 @@ service cloud.firestore {
       allow create, update, delete: if isArtist();
     }
 
+    // 作品集資料（分類封面、作品清單與順序）：公開頁需讀取，
+    // 寫入僅限繪師本人（不公開管理頁 #/portfolio-admin 使用）。
+    match /publicPortfolio/{docId} {
+      allow get: if true;
+      allow create, update, delete: if isArtist();
+    }
+
     match /clientProfiles/{userId} {
       allow create, update: if isOwner(userId);
       allow read: if isOwner(userId) || isArtist();

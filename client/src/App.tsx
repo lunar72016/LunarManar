@@ -7,6 +7,7 @@ import ProgressPlaceholder from "./pages/ProgressPlaceholder";
 import { Suspense, lazy, useEffect, useState } from "react";
 
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage"));
+const PortfolioAdminPage = lazy(() => import("./pages/PortfolioAdminPage"));
 
 function useHashRoute() {
   const [hashRoute, setHashRoute] = useState(() => window.location.hash.replace(/^#/, ""));
@@ -23,6 +24,7 @@ function useHashRoute() {
 function App() {
   const hashRoute = useHashRoute();
   const isClientRoute = hashRoute.startsWith("/client") || window.location.pathname.startsWith("/client");
+  const isPortfolioAdminRoute = hashRoute === "/portfolio-admin" || hashRoute.startsWith("/portfolio-admin?");
   const isPortfolioRoute =
     hashRoute === "/portfolio" || hashRoute.startsWith("/portfolio/") || hashRoute.startsWith("/portfolio?");
   const isShareRoute = window.location.pathname.startsWith("/progress/");
@@ -35,7 +37,17 @@ function App() {
           </Suspense>
         ) : (
           <FirebaseAuthProvider>
-            {isClientRoute ? <ClientPortalPage /> : isShareRoute ? <ProgressPlaceholder /> : <Home />}
+            {isPortfolioAdminRoute ? (
+              <Suspense fallback={null}>
+                <PortfolioAdminPage />
+              </Suspense>
+            ) : isClientRoute ? (
+              <ClientPortalPage />
+            ) : isShareRoute ? (
+              <ProgressPlaceholder />
+            ) : (
+              <Home />
+            )}
           </FirebaseAuthProvider>
         )}
       </ThemeProvider>
