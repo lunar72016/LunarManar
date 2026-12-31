@@ -613,6 +613,9 @@ const emphasisKeywords = [
   "大幅改動會酌量加價",
   "依服飾設定及動作複雜度加價",
   "背景及光影另外計價",
+  "精緻度",
+  "服裝複雜度",
+  "人體範圍",
   "填寫委託單",
   "預估價格",
   "免費修改",
@@ -1026,7 +1029,7 @@ export default function PortfolioPage() {
         <section id="portfolio-pricing" style={{ background: marbleCream, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
           <GoldFloralBranch style={{ position: "absolute", top: -26, left: -40, width: 230, opacity: 0.45, transform: "scaleX(-1)" }} />
           <div style={{ position: "relative" }}>
-            <SectionHeading title="價目表" sub="個人收藏授權起價，依畫風與尺寸計費" />
+            <SectionHeading title="價目表" />
             <div style={{ maxWidth: 760, margin: "18px auto 0", textAlign: "center", color: graphite, lineHeight: 1.9 }}>
               {portfolioPricingNotes.map((note) => (
                 <p key={note} style={{ margin: "2px 0" }}>
@@ -1079,6 +1082,11 @@ export default function PortfolioPage() {
                       </li>
                     ))}
                   </ul>
+                  {group.note && (
+                    <p style={{ color: graphite, fontSize: 13.5, lineHeight: 1.7, margin: "12px 0 0" }}>
+                      <EmphasizedText text={group.note} />
+                    </p>
+                  )}
                 </article>
               ))}
             </div>
