@@ -1,4 +1,4 @@
-import { AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Mail, MessageCircle, MoonStar, Palette, X } from "lucide-react";
+import { AtSign, ChevronLeft, ChevronRight, EyeOff, Facebook, Mail, MessageCircle, MoonStar, Palette, X, Youtube } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PortfolioArtwork,
@@ -1113,66 +1113,73 @@ export default function PortfolioPage() {
             </div>
             <FloralDivider light />
             <p style={{ opacity: 0.85, letterSpacing: "0.14em", fontSize: 14, marginTop: 14 }}>{portfolioSettings.tagline}</p>
-            {/* 聯絡方式：皆為公開可查證的帳號（Clibo 公開頁、DeviantArt 個人頁連回 Wix、Threads） */}
+            {/* 聯絡方式：郵箱獨佔一列，其餘社群兩兩並排對齊 */}
             <nav
               aria-label="聯絡方式"
               style={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "center",
+                display: "grid",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                 gap: 10,
                 marginTop: 22,
-                maxWidth: 640,
+                maxWidth: 560,
                 marginLeft: "auto",
                 marginRight: "auto",
               }}
             >
               {[
-                { icon: <Mail size={16} />, label: "lunar72016@gmail.com", href: "mailto:lunar72016@gmail.com" },
+                { icon: <Mail size={16} />, label: "lunar72016@gmail.com", href: "mailto:lunar72016@gmail.com", span: true },
                 { icon: <AtSign size={16} />, label: "Threads @liu_mu_ying", href: "https://www.threads.com/@liu_mu_ying" },
                 { icon: <Facebook size={16} />, label: "Facebook 柳慕縈", href: "https://www.facebook.com/profile.php?id=100069303396658" },
                 { icon: <Palette size={16} />, label: "DeviantArt MuIng830", href: "https://www.deviantart.com/muing830" },
-              ].map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 7,
-                    border: "1px solid rgba(212,163,89,0.65)",
-                    color: cloud,
-                    borderRadius: 999,
-                    padding: "8px 16px",
-                    fontSize: 14,
-                    textDecoration: "none",
-                    background: "rgba(248,249,250,0.06)",
-                  }}
-                >
-                  <span style={{ color: gold, display: "inline-flex" }}>{item.icon}</span>
-                  {item.label}
-                </a>
-              ))}
-              <span
-                style={{
-                  display: "inline-flex",
+                { icon: <MessageCircle size={16} />, label: "LINE lunar72016", href: null },
+                {
+                  icon: <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>𝕏</span>,
+                  label: "X @Muing_315830",
+                  href: "https://x.com/Muing_315830",
+                },
+                {
+                  icon: <Youtube size={16} />,
+                  label: "YouTube",
+                  href: "https://youtube.com/channel/UC26nryM3IF5TlwtnPVBj3AQ",
+                },
+              ].map((item) => {
+                const style = {
+                  display: "flex",
                   alignItems: "center",
+                  justifyContent: "center",
                   gap: 7,
                   border: "1px solid rgba(212,163,89,0.65)",
                   color: cloud,
                   borderRadius: 999,
-                  padding: "8px 16px",
-                  fontSize: 14,
+                  padding: "9px 10px",
+                  fontSize: 13.5,
+                  lineHeight: 1.35,
+                  textAlign: "center" as const,
+                  textDecoration: "none",
                   background: "rgba(248,249,250,0.06)",
-                }}
-              >
-                <span style={{ color: gold, display: "inline-flex" }}>
-                  <MessageCircle size={16} />
-                </span>
-                LINE ID：lunar72016
-              </span>
+                  boxSizing: "border-box" as const,
+                  minHeight: 42,
+                  height: "100%",
+                  minWidth: 0,
+                  overflowWrap: "anywhere" as const,
+                  ...(item.span ? { gridColumn: "1 / -1" } : {}),
+                };
+                const content = (
+                  <>
+                    <span style={{ color: gold, display: "inline-flex", flexShrink: 0 }}>{item.icon}</span>
+                    <span style={{ minWidth: 0 }}>{item.label}</span>
+                  </>
+                );
+                return item.href ? (
+                  <a key={item.label} href={item.href} target="_blank" rel="noreferrer" style={style}>
+                    {content}
+                  </a>
+                ) : (
+                  <span key={item.label} style={style}>
+                    {content}
+                  </span>
+                );
+              })}
             </nav>
             <div style={{ borderTop: "1px solid rgba(212,163,89,0.35)", marginTop: 30, paddingTop: 18 }}>
               <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.8, opacity: 0.75 }}>
