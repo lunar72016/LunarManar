@@ -786,9 +786,9 @@ export default function PortfolioPage() {
         @media (max-width:820px){
           .pf-hero-grid{grid-template-columns:1fr}
           .pf-hero-visual{width:min(380px,92%)}
-          /* 手機版 hero 按鈕：整組置中填滿（hero 內距留邊，不貼邊），兩顆等寬並排、文字置中 */
-          .pf-hero-actions{width:100%;justify-content:center}
-          .pf-hero-actions a{flex:1 1 0;text-align:center;padding-left:8px;padding-right:8px}
+          /* 手機版 hero 按鈕：整組置中填滿（hero 內距留邊，不貼邊），三顆等寬等高並排、文字不換行 */
+          .pf-hero-actions{width:100%;justify-content:center;flex-wrap:nowrap!important;gap:8px!important;align-items:stretch}
+          .pf-hero-actions a{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;font-size:clamp(13px,4vw,15px);line-height:1.2;padding:9px 4px!important;box-sizing:border-box}
         }
       `}</style>
       <div className="container" style={{ paddingTop: 20, paddingBottom: 56 }}>

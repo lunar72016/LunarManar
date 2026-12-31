@@ -146,7 +146,7 @@ export const portfolioPricing: PortfolioPriceGroup[] = [
     description: "精稿，精緻上色，強調材質與光影",
     items: [
       { label: "頭貼", price: 1200, starting: true },
-      { label: "胸口", price: 1800, starting: true, note: "不含手" },
+      { label: "胸像", price: 1800, starting: true, note: "不含手" },
       { label: "半身", price: 3200, starting: true },
       { label: "全身", price: 4200, starting: true },
     ],
