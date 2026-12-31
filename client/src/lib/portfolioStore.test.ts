@@ -3,7 +3,9 @@ import { portfolioArtworks, portfolioCategories } from "./portfolio";
 import {
   buildStaticPortfolioData,
   cloudinaryTransformUrl,
+  computeDragTargetIndex,
   normalizePortfolioData,
+  reorderArtworksInCategory,
 } from "./portfolioStore";
 
 describe("portfolioStore", () => {
@@ -61,5 +63,40 @@ describe("portfolioStore", () => {
       "https://res.cloudinary.com/bbvd3eqz/image/upload/w_640,c_limit,f_auto,q_auto/v1/portfolio/artwork-1.jpg",
     );
     expect(cloudinaryTransformUrl("https://example.com/a.jpg", 640)).toBe("https://example.com/a.jpg");
+  });
+
+  it("reorders within a category without moving other categories", () => {
+    const mk = (id: number, categoryId: number) => ({
+      id,
+      categoryId,
+      title: "",
+      description: "",
+      imageUrl: `https://example.com/${id}.jpg`,
+      thumbUrl: `https://example.com/${id}.jpg`,
+      width: 100,
+      height: 100,
+      isSensitive: false,
+    });
+    const artworks = [mk(1, 1), mk(2, 2), mk(3, 1), mk(4, 1), mk(5, 2)];
+    // 分類 1：第 0 件（id1）拖到第 2 位 → 分類內順序 3,4,1；分類 2 位置不變
+    expect(reorderArtworksInCategory(artworks, 1, 0, 2).map((a) => a.id)).toEqual([3, 2, 4, 1, 5]);
+    // 分類 1：第 2 件（id4）拖到第 0 位
+    expect(reorderArtworksInCategory(artworks, 1, 2, 0).map((a) => a.id)).toEqual([4, 2, 1, 3, 5]);
+    // 同位置或超出範圍原樣回傳
+    expect(reorderArtworksInCategory(artworks, 1, 1, 1)).toBe(artworks);
+    expect(reorderArtworksInCategory(artworks, 1, 0, 9)).toBe(artworks);
+  });
+
+  it("computes drag target index from item midpoints", () => {
+    // 4 件各高 100、間距 12：tops 0/112/224/336，中點 50/162/274/386
+    const tops = [0, 112, 224, 336];
+    const heights = [100, 100, 100, 100];
+    expect(computeDragTargetIndex(tops, heights, 0, 0)).toBe(0);
+    expect(computeDragTargetIndex(tops, heights, 0, 100)).toBe(0); // 中心 150 未過 162
+    expect(computeDragTargetIndex(tops, heights, 0, 130)).toBe(1); // 中心 180 過 162
+    expect(computeDragTargetIndex(tops, heights, 0, 400)).toBe(3);
+    expect(computeDragTargetIndex(tops, heights, 3, -130)).toBe(2); // 中心 256 低於 274
+    expect(computeDragTargetIndex(tops, heights, 3, -400)).toBe(0);
+    expect(computeDragTargetIndex(tops, heights, 1, -60)).toBe(1); // 中心 102 未低於 50
   });
 });

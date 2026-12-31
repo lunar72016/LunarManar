@@ -221,3 +221,52 @@ export async function importStaticPortfolioData(): Promise<boolean> {
   await loaded.setDoc(ref, buildStaticPortfolioData());
   return true;
 }
+
+/**
+ * 分類內拖曳排序：把 categoryId 分類的第 fromIndex 件移到第 toIndex 位，
+ * 其他分類作品在整體清單中的位置不變。索引超出範圍時原樣回傳。
+ */
+export function reorderArtworksInCategory(
+  artworks: PortfolioArtwork[],
+  categoryId: number,
+  fromIndex: number,
+  toIndex: number,
+): PortfolioArtwork[] {
+  const siblings = artworks.filter((a) => a.categoryId === categoryId);
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= siblings.length ||
+    toIndex >= siblings.length
+  ) {
+    return artworks;
+  }
+  const reordered = [...siblings];
+  const [moved] = reordered.splice(fromIndex, 1);
+  reordered.splice(toIndex, 0, moved);
+  let cursor = 0;
+  return artworks.map((a) => (a.categoryId === categoryId ? reordered[cursor++] : a));
+}
+
+/**
+ * 拖曳中依被拖項目中心點位置算出目前應落入的索引。
+ * tops/heights 為拖曳開始時各項目相對清單頂部的量測值（px）。
+ */
+export function computeDragTargetIndex(
+  tops: number[],
+  heights: number[],
+  fromIndex: number,
+  dy: number,
+): number {
+  if (tops.length === 0) return fromIndex;
+  const center = tops[fromIndex] + heights[fromIndex] / 2 + dy;
+  let target = fromIndex;
+  for (let i = 0; i < tops.length; i++) {
+    if (i === fromIndex) continue;
+    const mid = tops[i] + heights[i] / 2;
+    if (i > fromIndex && center > mid) target = Math.max(target, i);
+    if (i < fromIndex && center < mid) target = Math.min(target, i);
+  }
+  return Math.max(0, Math.min(tops.length - 1, target));
+}
