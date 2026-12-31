@@ -1,4 +1,4 @@
-import { Commission, CommissionStatus, archiveCommission as archiveCommissionRecord, getCommissionScheduleWeek, getLastQueuedWeek, getScheduleMonthFromWeek, initialCommissions, restoreArchivedCommission, shouldConvertReservation, sortCommissionsForSchedule, withStatusTransition } from "@/lib/commission";
+import { Commission, CommissionStatus, normalizeFinishLevel, archiveCommission as archiveCommissionRecord, getCommissionScheduleWeek, getLastQueuedWeek, getScheduleMonthFromWeek, initialCommissions, restoreArchivedCommission, shouldConvertReservation, sortCommissionsForSchedule, withStatusTransition } from "@/lib/commission";
 import { persistFirestoreWrite, persistOptimisticWrite, prepareCommissionSave, stripUndefined } from "@/lib/commissionPersistence";
 import { firestoreDb } from "@/lib/firebase";
 import { User } from "firebase/auth";
@@ -27,6 +27,8 @@ function normalizeCommission(item: Commission): Commission {
     additionalState: item.additionalState ?? (item.additionalAmount && item.additionalAmount !== 0 ? "unpaid" : "unrecorded"),
     additionalPaidAt: item.additionalPaidAt ?? null,
     rawBasePrice: item.rawBasePrice ?? null,
+    artworkItems: (item.artworkItems ?? []).map((artwork) => ({ ...artwork, finishLevel: normalizeFinishLevel(artwork.finishLevel) })),
+    finishLevels: (item.finishLevels ?? []).map((finish) => finish.split("、").map((part) => part === "一般" ? "一般上色" : part).join("、")),
     archivedAt: item.archivedAt ?? null,
     archivedFromStatus: item.archivedFromStatus ?? null,
   };

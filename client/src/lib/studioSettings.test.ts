@@ -25,9 +25,10 @@ describe("studio settings without avatar storage", () => {
     const settings = defaultStudioSettings();
 
     expect(finishLevelOptions).toContain("線稿");
-    expect(finishLevelOptions).not.toContain("一般上色");
+    expect(finishLevelOptions).toContain("一般上色");
+    expect(finishLevelOptions).not.toContain("一般");
     expect(artScopeOptions).toEqual(["大頭", "胸像", "半身", "全身", "服設", "特寫-眼睛", "特寫-手", "Q版"]);
-    expect(settings.combinationPrices["大頭"]["一般"]).toBeNull();
+    expect(settings.combinationPrices["大頭"]["一般上色"]).toBeNull();
     expect(settings.qVariantPrices).toEqual({ "表情貼": null, "2頭身": null, "2.5頭身": null });
   });
 
@@ -35,5 +36,9 @@ describe("studio settings without avatar storage", () => {
     expect(defaultStudioSettings().pushNotificationScope).toBe("all");
     expect(normalizeStudioSettings({ pushNotificationScope: "rush", pushTrialStartedAt: 123 }).pushNotificationScope).toBe("rush");
     expect(normalizeStudioSettings({ pushNotificationScope: "rush", pushTrialStartedAt: 123 }).pushTrialStartedAt).toBe(123);
+  });
+  it("migrates legacy 一般 combination prices to 一般上色", () => {
+    const settings = normalizeStudioSettings({ combinationPrices: { "大頭": { "一般": 1200 } } } as never);
+    expect(settings.combinationPrices["大頭"]["一般上色"]).toBe(1200);
   });
 });

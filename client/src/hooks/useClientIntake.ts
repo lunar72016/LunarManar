@@ -1,5 +1,5 @@
 import { ClientAccessMode, ClientProgress, ClientSubmission, buildClientProgress, createPortalAccessCode, getActiveCodeProgress, hydrateClientSubmission, isVerifiedCodeProgress } from "@/lib/clientPortal";
-import { Commission, createBlankCommission, startOfWeek } from "@/lib/commission";
+import { Commission, createBlankCommission, normalizeFinishLevel, startOfWeek } from "@/lib/commission";
 import { firestoreDb } from "@/lib/firebase";
 import type { TrashDocumentRecord } from "@/hooks/useTrash";
 import { User } from "firebase/auth";
@@ -20,7 +20,7 @@ export function commissionFromClientSubmission(submission: ClientSubmission): Co
     requirements: [submission.requirements, submission.deliveryNote && `期限／補充：${submission.deliveryNote}`, submission.referenceUrls.length ? `設定稿／參考網址：\n${submission.referenceUrls.join("\n")}` : ""].filter(Boolean).join("\n\n"),
     scheduleType: submission.scheduleType ?? "queued",
     scheduleWeekStart: submission.scheduleType === "reservation" && submission.reservationDate ? startOfWeek(submission.reservationDate) : draft.scheduleWeekStart,
-    artworkItems: submission.artworkItems ?? [],
+    artworkItems: (submission.artworkItems ?? []).map((item) => ({ ...item, finishLevel: normalizeFinishLevel(item.finishLevel) })),
     isRush: submission.isRush ?? false,
     rushLevel: submission.rushLevel ?? draft.rushLevel,
     licenses: submission.licenses ?? [],

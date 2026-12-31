@@ -42,7 +42,7 @@ export function normalizeStudioSettings(value: Partial<StudioSettings> & { rushM
     ...fallback,
     ...value,
     combinationPrices: Object.fromEntries(artScopeOptions.map((scope) => [scope, Object.fromEntries(finishLevelOptions.map((finish) => {
-      const current = value?.combinationPrices?.[scope]?.[finish];
+      const current = value?.combinationPrices?.[scope]?.[finish] ?? (finish === "一般上色" ? value?.combinationPrices?.[scope]?.["一般"] : undefined);
       return [finish, typeof current === "number" && current > 0 ? current : null];
     }))])),
     qVariantPrices: Object.fromEntries(qSizeOptions.map((variant) => {

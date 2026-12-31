@@ -18,7 +18,7 @@ export function normalizePublicArtworkItem(settings: StudioSettings, current?: A
   if (options.scope === "Q版") {
     const qSize = current?.qSize && options.qSizes.includes(current.qSize) ? current.qSize : options.qSizes[0];
     if (!qSize) return null;
-    return createArtworkItem({ ...current, artScope: options.scope, qSize, finishLevel: current?.finishLevel ?? "一般" });
+    return createArtworkItem({ ...current, artScope: options.scope, qSize, finishLevel: current?.finishLevel ?? "一般上色" });
   }
   const finishLevel = current?.finishLevel && options.finishes.includes(current.finishLevel) ? current.finishLevel : options.finishes[0];
   if (!finishLevel) return null;

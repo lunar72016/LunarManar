@@ -77,7 +77,7 @@ export function PublicSubmissionForm({ form, settings, pricingReady, previewAmou
     if (item.id !== id) return item;
     const next = { ...item, ...patch };
     if (patch.artScope === "Q版") return { ...next, qSize: getAvailableQSizes(settings)[0] ?? "2頭身" };
-    if (patch.artScope) return { ...next, qSize: null, finishLevel: getAvailableFinishes(settings, patch.artScope)[0] ?? "一般" };
+    if (patch.artScope) return { ...next, qSize: null, finishLevel: getAvailableFinishes(settings, patch.artScope)[0] ?? "一般上色" };
     return next;
   }));
 

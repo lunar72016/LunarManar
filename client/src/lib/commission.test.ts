@@ -73,7 +73,7 @@ describe("commission domain model", () => {
 
   it("adds each artwork item independently and applies the minimum of the highest selected multiplier range", () => {
     const settings = defaultStudioSettings();
-    settings.combinationPrices["胸像"]["一般"] = 1000;
+    settings.combinationPrices["胸像"]["一般上色"] = 1000;
     settings.combinationPrices["半身"]["精緻"] = 2100;
     settings.rushMultiplierRanges["高度加急"] = { min: 1.3, max: 1.7 };
     settings.licenseMultiplierRanges.commercial = { min: 1.25, max: 1.5 };
@@ -81,7 +81,7 @@ describe("commission domain model", () => {
 
     const commission = createBlankCommission();
     commission.artworkItems = [
-      createArtworkItem({ artScope: "胸像", finishLevel: "一般" }),
+      createArtworkItem({ artScope: "胸像", finishLevel: "一般上色" }),
       createArtworkItem({ artScope: "半身", finishLevel: "精緻" }),
     ];
     commission.isRush = true;
@@ -128,9 +128,9 @@ describe("commission domain model", () => {
 
   it("multiplies each configured base price by the artwork item character count", () => {
     const settings = defaultStudioSettings();
-    settings.combinationPrices["胸像"]["一般"] = 1000;
+    settings.combinationPrices["胸像"]["一般上色"] = 1000;
     const commission = createBlankCommission();
-    commission.artworkItems = [createArtworkItem({ artScope: "胸像", finishLevel: "一般", characterCount: 3 })];
+    commission.artworkItems = [createArtworkItem({ artScope: "胸像", finishLevel: "一般上色", characterCount: 3 })];
     commission.estimatedPrice = 3000;
 
     const priced = applyAutomaticPricing(settings, commission);
@@ -140,12 +140,12 @@ describe("commission domain model", () => {
 
   it("only exposes configured standard combinations and independently priced Q 版規格", () => {
     const settings = defaultStudioSettings();
-    settings.combinationPrices["大頭"]["一般"] = 800;
+    settings.combinationPrices["大頭"]["一般上色"] = 800;
     settings.qVariantPrices["表情貼"] = 600;
     settings.qVariantPrices["2.5頭身"] = 1200;
 
     expect(getAvailableScopes(settings)).toEqual(["大頭", "Q版"]);
-    expect(getAvailableFinishes(settings, "大頭")).toEqual(["一般"]);
+    expect(getAvailableFinishes(settings, "大頭")).toEqual(["一般上色"]);
     expect(getAvailableFinishes(settings, "Q版")).toEqual([]);
     expect(getAvailableQSizes(settings)).toEqual(["表情貼", "2.5頭身"]);
   });
