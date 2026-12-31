@@ -51,6 +51,9 @@ export interface PortfolioTexts {
   loadFailed: string;
   tapToReload: string;
   close: string;
+  back: string;
+  previewHint: string;
+  artworkAria: (name: string) => string;
   prev: string;
   next: string;
   goCommission: string;
@@ -157,6 +160,9 @@ const zh: PortfolioTexts = {
   loadFailed: "圖片載入中斷",
   tapToReload: "點按重新載入",
   close: "關閉",
+  back: "返回作品集",
+  previewHint: "點選作品放大檢視",
+  artworkAria: (name) => `${name}，點開放大檢視`,
   prev: "上一張",
   next: "下一張",
   goCommission: "前往委託單",
@@ -271,6 +277,9 @@ Commissions are accepted from adults only; minors must commission through a guar
   loadFailed: "Image failed to load",
   tapToReload: "Tap to reload",
   close: "Close",
+  back: "Back to portfolio",
+  previewHint: "Tap a work to view it larger",
+  artworkAria: (name) => `${name}, tap to view larger`,
   prev: "Previous",
   next: "Next",
   goCommission: "Go to Commission Form",
@@ -390,6 +399,9 @@ R15、R18（流血、性的表現、その他特殊なご希望）が必要な�
   loadFailed: "画像の読み込みに失敗しました",
   tapToReload: "タップで再読み込み",
   close: "閉じる",
+  back: "作品一覧へ戻る",
+  previewHint: "作品をタップすると大きく表示されます",
+  artworkAria: (name) => `${name}、タップで拡大表示`,
   prev: "前の作品",
   next: "次の作品",
   goCommission: "依頼フォームへ",
@@ -508,6 +520,9 @@ R15, R18(유혈, 성적 표현 등 기타 요구)이 필요한 경우 추가 요
   loadFailed: "이미지를 불러오지 못했습니다",
   tapToReload: "탭하여 다시 불러오기",
   close: "닫기",
+  back: "작품 목록으로 돌아가기",
+  previewHint: "작품을 탭하면 크게 볼 수 있습니다",
+  artworkAria: (name) => `${name}, 탭하여 크게 보기`,
   prev: "이전 작품",
   next: "다음 작품",
   goCommission: "의뢰서로 이동",
