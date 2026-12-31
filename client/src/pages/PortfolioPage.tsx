@@ -1,4 +1,4 @@
-import { EyeOff, MoonStar, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, EyeOff, MoonStar, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PortfolioArtwork,
@@ -274,72 +274,102 @@ function SafeImage({
 }
 
 
-// ---- 裝飾元件：九重葛（台灣姑娘）與大襟衫盤扣，皆為 inline SVG 手繪感線條 ----
+// ---- 裝飾元件：金色細線條花卉線描（大花瓣細脈紋、細莖、花苞、點狀花蕊）----
 
-function BractFlower({ x, y, s = 1, rotate = 0 }: { x: number; y: number; s?: number; rotate?: number }) {
-  const petal = "M0,0 C-9,-13 -7,-27 0,-34 C7,-27 9,-13 0,0 Z";
+const goldLine = "#c49a58";
+const goldLineSoft = "rgba(196,154,88,0.75)";
+
+/** 一朵金線大花：五片帶細密脈紋的花瓣＋點狀花蕊，中心留一點九重葛粉。 */
+function GoldFlower({ x, y, s = 1, rotate = 0 }: { x: number; y: number; s?: number; rotate?: number }) {
+  const petal = "M0,0 C-16,-8 -22,-30 -13,-46 C-6,-58 6,-58 13,-46 C22,-30 16,-8 0,0 Z";
+  const veins = [
+    "M0,-4 C-4,-18 -6,-34 -4,-50",
+    "M0,-4 C0,-20 0,-38 0,-54",
+    "M0,-4 C4,-18 6,-34 4,-50",
+    "M0,-4 C-8,-14 -13,-28 -13,-42",
+    "M0,-4 C8,-14 13,-28 13,-42",
+  ];
   return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`}>
-      <path d={petal} fill="#e88ca0" opacity="0.95" />
-      <path d={petal} fill="#d96b84" opacity="0.9" transform="rotate(120)" />
-      <path d={petal} fill="#f2b8c6" opacity="0.95" transform="rotate(240)" />
-      <circle r="3.2" fill="#fdf6e3" />
-      <circle r="1.4" fill="#d4a359" />
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.5">
+      {[0, 72, 144, 216, 288].map((r) => (
+        <g key={r} transform={`rotate(${r})`}>
+          <path d={petal} fill="rgba(255,251,240,0.05)" />
+          {veins.map((v) => (
+            <path key={v} d={v} stroke={goldLineSoft} strokeWidth="0.8" />
+          ))}
+        </g>
+      ))}
+      {[-14, -7, 0, 7, 14].map((dx, i) => (
+        <g key={dx}>
+          <path d={`M0,0 Q${dx * 0.5},${-8 - (i % 2) * 3} ${dx},${-13 - (i % 2) * 4}`} stroke={goldLineSoft} strokeWidth="0.9" />
+          <circle cx={dx} cy={-14 - (i % 2) * 4} r="1.7" fill={goldLine} stroke="none" />
+        </g>
+      ))}
+      <circle r="2.4" fill="#e88ca0" stroke="none" opacity="0.9" />
     </g>
   );
 }
 
-function Leaf({ x, y, rotate = 0, s = 1, fill = "#7fae8b" }: { x: number; y: number; rotate?: number; s?: number; fill?: string }) {
+/** 金線花苞：細長苞片帶脈紋。 */
+function GoldBud({ x, y, rotate = 0, s = 1 }: { x: number; y: number; rotate?: number; s?: number }) {
   return (
-    <path
-      d="M0,0 C14,-16 34,-20 48,-14 C40,2 20,10 0,0 Z M2,-1 C16,-7 32,-11 45,-13"
-      transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`}
-      fill={fill}
-      stroke="#4e7a5c"
-      strokeWidth="1.4"
-      opacity="0.92"
-    />
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.4">
+      <path d="M0,0 C-8,-10 -9,-26 0,-38 C9,-26 8,-10 0,0 Z" fill="rgba(255,251,240,0.05)" />
+      <path d="M0,-3 C-2,-14 -2,-26 0,-35 M0,-3 C3,-13 4,-24 3,-33 M0,-3 C-4,-12 -5,-22 -4,-31" stroke={goldLineSoft} strokeWidth="0.8" />
+      <path d="M-6,-2 C-3,3 3,3 6,-2" stroke={goldLineSoft} strokeWidth="1" />
+    </g>
   );
 }
 
-/** 九重葛枝條：綠葉＋粉紅三瓣苞片，作 hero 對角與區塊角飾。 */
-function BougainvilleaBranch({ style, flip = false }: { style?: React.CSSProperties; flip?: boolean }) {
+/** 金線葉片：外框＋葉脈。 */
+function GoldLeaf({ x, y, rotate = 0, s = 1 }: { x: number; y: number; rotate?: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.3">
+      <path d="M0,0 C16,-14 38,-18 54,-12 C46,4 24,12 0,0 Z" fill="rgba(255,251,240,0.04)" />
+      <path d="M3,-1 C18,-6 36,-10 50,-11" stroke={goldLineSoft} strokeWidth="0.9" />
+      <path d="M14,-4 L18,-11 M26,-7 L31,-13 M38,-9 L43,-14" stroke={goldLineSoft} strokeWidth="0.7" />
+    </g>
+  );
+}
+
+/** 金線花卉枝條：細長花莖串起大花、花苞與葉，作 hero 對角與區塊角飾。 */
+function GoldFloralBranch({ style, flip = false }: { style?: React.CSSProperties; flip?: boolean }) {
   return (
     <svg
-      viewBox="0 0 220 170"
+      viewBox="0 0 240 200"
       aria-hidden="true"
       style={{ pointerEvents: "none", transform: flip ? "scale(-1,-1)" : undefined, ...style }}
     >
-      <path d="M8,162 C60,120 96,84 138,44 C160,24 186,10 214,4" fill="none" stroke="#8a6d4b" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
-      <path d="M52,126 C84,118 112,120 140,132 M96,86 C122,74 148,72 172,80" fill="none" stroke="#8a6d4b" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
-      <Leaf x={30} y={140} rotate={-38} />
-      <Leaf x={66} y={108} rotate={24} s={0.9} fill="#5c8a6d" />
-      <Leaf x={104} y={76} rotate={-30} s={0.95} />
-      <Leaf x={140} y={46} rotate={18} s={0.85} fill="#93bfa0" />
-      <Leaf x={92} y={118} rotate={42} s={0.8} fill="#6d9c7c" />
-      <Leaf x={150} y={78} rotate={36} s={0.75} />
-      <BractFlower x={48} y={128} s={0.95} rotate={-18} />
-      <BractFlower x={112} y={84} s={1.1} rotate={24} />
-      <BractFlower x={168} y={38} s={1.2} rotate={-8} />
-      <BractFlower x={204} y={14} s={0.85} rotate={30} />
-      <BractFlower x={140} y={128} s={0.7} rotate={12} />
+      <g fill="none" stroke={goldLine} strokeWidth="1.6" strokeLinecap="round">
+        <path d="M30,196 C44,150 58,116 84,84" />
+        <path d="M84,84 C110,58 142,42 178,34" />
+        <path d="M58,124 C84,112 112,110 140,118" stroke={goldLineSoft} strokeWidth="1.2" />
+        <path d="M44,158 C66,150 88,152 106,164" stroke={goldLineSoft} strokeWidth="1.2" />
+        <path d="M120,58 C138,44 156,34 176,30" stroke={goldLineSoft} strokeWidth="1.1" />
+      </g>
+      <GoldLeaf x={40} y={166} rotate={-32} s={0.9} />
+      <GoldLeaf x={70} y={112} rotate={26} s={0.8} />
+      <GoldLeaf x={126} y={112} rotate={-14} s={0.7} />
+      <GoldBud x={142} y={118} rotate={38} s={0.85} />
+      <GoldBud x={108} y={164} rotate={52} s={0.75} />
+      <GoldBud x={196} y={52} rotate={24} s={0.9} />
+      <GoldFlower x={86} y={82} s={0.72} rotate={-12} />
+      <GoldFlower x={182} y={34} s={0.9} rotate={10} />
     </svg>
   );
 }
 
-/** 大襟衫斜襟＋盤扣結分隔線。 */
-function PankouDivider({ light = false }: { light?: boolean }) {
-  const line = light ? "rgba(212,163,89,0.85)" : "rgba(92,138,109,0.65)";
+/** 名片式分隔線：細金線＋中央小花線描，兩側小花苞。 */
+function FloralDivider({ light = false }: { light?: boolean }) {
+  const line = light ? "rgba(212,163,89,0.85)" : "rgba(196,154,88,0.8)";
   return (
-    <svg viewBox="0 0 240 36" aria-hidden="true" style={{ width: 220, maxWidth: "70%", display: "block", margin: "14px auto 0" }}>
-      <path d="M4,26 L92,10" stroke={line} strokeWidth="2" strokeLinecap="round" />
-      <path d="M236,26 L148,10" stroke={line} strokeWidth="2" strokeLinecap="round" />
-      <g transform="translate(120 16)" fill="none" stroke="#d4a359" strokeWidth="2.4">
-        <circle cx="-13" r="7" />
-        <circle cx="13" r="7" />
-        <path d="M-6,0 C-2,-7 2,-7 6,0 C2,7 -2,7 -6,0 Z" fill="#e88ca0" stroke="none" opacity="0.9" />
-        <circle r="2.2" fill="#fdf6e3" stroke="none" />
-      </g>
+    <svg viewBox="0 0 280 44" aria-hidden="true" style={{ width: 250, maxWidth: "76%", display: "block", margin: "12px auto 0" }}>
+      <path d="M6,24 H104 M176,24 H274" stroke={line} strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="6" cy="24" r="2" fill={line} />
+      <circle cx="274" cy="24" r="2" fill={line} />
+      <GoldBud x={112} y={30} rotate={-64} s={0.42} />
+      <GoldBud x={168} y={30} rotate={64} s={0.42} />
+      <GoldFlower x={140} y={26} s={0.34} />
     </svg>
   );
 }
@@ -347,7 +377,7 @@ function PankouDivider({ light = false }: { light?: boolean }) {
 function HeartChevron() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 18, height: 18, display: "block", margin: "10px auto" }}>
-      <path d="M12,20 C6,15.5 3,12.4 3,8.9 C3,6 5.2,4 7.8,4 C9.5,4 11.1,5 12,6.4 C12.9,5 14.5,4 16.2,4 C18.8,4 21,6 21,8.9 C21,12.4 18,15.5 12,20 Z" fill="#e88ca0" opacity="0.9" />
+      <path d="M12,20 C6,15.5 3,12.4 3,8.9 C3,6 5.2,4 7.8,4 C9.5,4 11.1,5 12,6.4 C12.9,5 14.5,4 16.2,4 C18.8,4 21,6 21,8.9 C21,12.4 18,15.5 12,20 Z" fill="none" stroke="#c49a58" strokeWidth="1.6" /><circle cx="12" cy="11" r="1.6" fill="#e88ca0" />
     </svg>
   );
 }
@@ -356,18 +386,18 @@ function SectionHeading({ title, sub }: { title: string; sub?: string }) {
   return (
     <div style={{ textAlign: "center", position: "relative" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
-        <svg viewBox="0 0 60 60" aria-hidden="true" style={{ width: 34, height: 34 }}>
-          <BractFlower x={30} y={34} s={0.95} />
-          <Leaf x={6} y={48} rotate={-24} s={0.55} />
+        <svg viewBox="0 0 80 80" aria-hidden="true" style={{ width: 40, height: 40 }}>
+          <GoldFlower x={40} y={42} s={0.5} rotate={-8} />
+          <GoldLeaf x={8} y={66} rotate={-24} s={0.5} />
         </svg>
         <h2 className="font-display" style={{ fontSize: 34, fontWeight: 600, margin: 0, letterSpacing: "0.06em" }}>{title}</h2>
-        <svg viewBox="0 0 60 60" aria-hidden="true" style={{ width: 34, height: 34, transform: "scaleX(-1)" }}>
-          <BractFlower x={30} y={34} s={0.95} />
-          <Leaf x={6} y={48} rotate={-24} s={0.55} />
+        <svg viewBox="0 0 80 80" aria-hidden="true" style={{ width: 40, height: 40, transform: "scaleX(-1)" }}>
+          <GoldFlower x={40} y={42} s={0.5} rotate={-8} />
+          <GoldLeaf x={8} y={66} rotate={-24} s={0.5} />
         </svg>
       </div>
       {sub && <p style={{ color: graphite, marginTop: 8 }}>{sub}</p>}
-      <PankouDivider />
+      <FloralDivider />
     </div>
   );
 }
@@ -383,7 +413,7 @@ const cardBorder = "1px solid rgba(212,163,89,0.45)";
 
 
 export default function PortfolioPage() {
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<number>(portfolioCategories[0].id);
   const [lightbox, setLightbox] = useState<PortfolioArtwork | null>(null);
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
 
@@ -402,21 +432,39 @@ export default function PortfolioPage() {
   }, []);
 
   const visibleArtworks = useMemo(
-    () =>
-      selectedCategory === null
-        ? portfolioArtworks
-        : portfolioArtworks.filter((a) => a.categoryId === selectedCategory),
+    () => portfolioArtworks.filter((a) => a.categoryId === selectedCategory),
     [selectedCategory],
   );
 
   const categoryName = (id: number) => portfolioCategories.find((c) => c.id === id)?.name ?? "";
 
-  const pickCategory = (id: number | null) => {
+  const pickCategory = (id: number) => {
     setSelectedCategory(id);
     document.getElementById("portfolio-artworks")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const reveal = (id: number) => setRevealed((prev) => new Set(prev).add(id));
+
+  // 燈箱在目前分類內循環切換；箭頭、鍵盤、左右滑動共用。
+  const lightboxIndex = lightbox ? visibleArtworks.findIndex((a) => a.id === lightbox.id) : -1;
+  const navigateLightbox = (dir: 1 | -1) => {
+    if (!lightbox || visibleArtworks.length < 2) return;
+    const next = visibleArtworks[(lightboxIndex + dir + visibleArtworks.length) % visibleArtworks.length];
+    setLightbox(next);
+  };
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+      if (e.key === "ArrowRight") navigateLightbox(1);
+      if (e.key === "ArrowLeft") navigateLightbox(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lightbox, visibleArtworks]);
 
   const terms: Array<[string, string]> = [
     ["委託流程", portfolioSettings.processText],
@@ -455,8 +503,8 @@ export default function PortfolioPage() {
             overflow: "hidden",
           }}
         >
-          <BougainvilleaBranch style={{ position: "absolute", top: -18, right: -24, width: 300, opacity: 0.9 }} />
-          <BougainvilleaBranch flip style={{ position: "absolute", bottom: -30, left: -30, width: 260, opacity: 0.55 }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -18, right: -24, width: 300, opacity: 0.9 }} />
+          <GoldFloralBranch flip style={{ position: "absolute", bottom: -30, left: -30, width: 260, opacity: 0.55 }} />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative", zIndex: 2 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
               <MoonStar size={20} style={{ color: gold }} />
@@ -553,31 +601,9 @@ export default function PortfolioPage() {
                   style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 18%", display: "block" }}
                 />
               </div>
-              <div
-                style={{
-                  position: "absolute",
-                  left: -14,
-                  bottom: -18,
-                  width: 118,
-                  height: 118,
-                  borderRadius: "50%",
-                  overflow: "hidden",
-                  border: `3px solid ${gold}`,
-                  boxShadow: "0 14px 30px rgba(0,0,0,0.35)",
-                  background: snow,
-                }}
-              >
-                <SafeImage
-                  src={portfolioAvatarUrl}
-                  alt="柳慕縈頭像"
-                  width={480}
-                  height={480}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                />
-              </div>
-              <svg viewBox="0 0 60 60" aria-hidden="true" style={{ position: "absolute", right: -6, top: 26, width: 52, height: 52 }}>
-                <BractFlower x={30} y={36} s={1.05} rotate={14} />
-                <Leaf x={4} y={52} rotate={-20} s={0.6} />
+              <svg viewBox="0 0 80 80" aria-hidden="true" style={{ position: "absolute", right: -8, top: 22, width: 58, height: 58 }}>
+                <GoldFlower x={40} y={42} s={0.55} rotate={12} />
+                <GoldLeaf x={6} y={68} rotate={-20} s={0.55} />
               </svg>
             </div>
           </div>
@@ -585,24 +611,11 @@ export default function PortfolioPage() {
 
         {/* Categories */}
         <section id="portfolio-categories" style={{ background: marbleSage, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
-          <BougainvilleaBranch style={{ position: "absolute", top: -26, right: -40, width: 230, opacity: 0.5 }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -26, right: -40, width: 230, opacity: 0.5 }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="作品集" sub="依畫風分類，點進去看範例作品" />
 
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center", margin: "24px 0" }}>
-              <button
-                onClick={() => pickCategory(null)}
-                style={{
-                  borderRadius: 999,
-                  padding: "7px 18px",
-                  border: `1px solid ${border}`,
-                  background: selectedCategory === null ? gold : cloud,
-                  color: pine,
-                  fontWeight: 600,
-                }}
-              >
-                全部
-              </button>
               {portfolioCategories.map((c) => (
                 <button
                   key={c.id}
@@ -630,7 +643,7 @@ export default function PortfolioPage() {
                   style={{
                     textAlign: "left",
                     background: cloud,
-                    border: cardBorder,
+                    border: selectedCategory === c.id ? `2px solid ${gold}` : cardBorder,
                     borderRadius: cardRadius,
                     overflow: "hidden",
                     padding: 0,
@@ -666,27 +679,26 @@ export default function PortfolioPage() {
                     >
                       {counts.get(c.id) ?? 0} 件
                     </span>
-                  </div>
-                  <div style={{ padding: "12px 14px 14px", position: "relative" }}>
-                    <div className="font-display" style={{ fontSize: 18, fontWeight: 600 }}>{c.name}</div>
-                    <div
+                    <span
                       style={{
-                        color: graphite,
-                        fontSize: 13,
-                        lineHeight: 1.55,
-                        height: "3.1em",
-                        overflow: "hidden",
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
+                        position: "absolute",
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        padding: "26px 14px 10px",
+                        background: "linear-gradient(180deg, transparent, rgba(23,40,31,0.72))",
+                        color: cloud,
+                        display: "flex",
+                        alignItems: "flex-end",
+                        justifyContent: "space-between",
+                        gap: 8,
                       }}
                     >
-                      {c.description}
-                    </div>
-                    <svg viewBox="0 0 60 60" aria-hidden="true" style={{ position: "absolute", right: 4, bottom: 2, width: 30, height: 30, opacity: 0.85, pointerEvents: "none" }}>
-                      <BractFlower x={34} y={38} s={0.72} rotate={18} />
-                      <Leaf x={2} y={52} rotate={-18} s={0.45} />
-                    </svg>
+                      <span className="font-display" style={{ fontSize: 18, fontWeight: 600, letterSpacing: "0.06em" }}>{c.name}</span>
+                      <svg viewBox="0 0 80 80" aria-hidden="true" style={{ width: 30, height: 30, flexShrink: 0 }}>
+                        <GoldFlower x={40} y={44} s={0.42} rotate={16} />
+                      </svg>
+                    </span>
                   </div>
                 </button>
               ))}
@@ -697,12 +709,12 @@ export default function PortfolioPage() {
         {/* Artworks */}
         <section id="portfolio-artworks" style={{ marginTop: 44 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <svg viewBox="0 0 60 60" aria-hidden="true" style={{ width: 36, height: 36 }}>
-              <BractFlower x={30} y={36} s={0.95} rotate={-10} />
-              <Leaf x={4} y={52} rotate={-22} s={0.55} />
+            <svg viewBox="0 0 80 80" aria-hidden="true" style={{ width: 42, height: 42 }}>
+              <GoldFlower x={40} y={42} s={0.5} rotate={-10} />
+              <GoldLeaf x={6} y={68} rotate={-22} s={0.5} />
             </svg>
             <h2 className="font-display" style={{ fontSize: 30, fontWeight: 600, margin: 0, letterSpacing: "0.05em" }}>
-              {selectedCategory === null ? "全部作品" : categoryName(selectedCategory)}
+              {categoryName(selectedCategory)}
             </h2>
             <div style={{ flex: 1, height: 2, background: `linear-gradient(90deg, ${gold}, transparent)`, borderRadius: 2 }} />
           </div>
@@ -759,25 +771,6 @@ export default function PortfolioPage() {
                       )}
                     </button>
                   </div>
-                  <button
-                    onClick={() => (hidden ? reveal(a.id) : setLightbox(a))}
-                    aria-label={hidden ? "敏感內容，點按顯示" : a.title || categoryName(a.categoryId)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      padding: "10px 14px 12px",
-                      border: "none",
-                      background: "none",
-                      color: "inherit",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <div style={{ fontWeight: 600, height: "1.5em", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                      {a.title || categoryName(a.categoryId)}
-                    </div>
-                    <div style={{ color: graphite, fontSize: 13 }}>{categoryName(a.categoryId)}</div>
-                  </button>
                 </div>
               );
             })}
@@ -786,7 +779,7 @@ export default function PortfolioPage() {
 
         {/* Terms */}
         <section id="portfolio-terms" style={{ background: marbleCream, borderRadius: 36, padding: "40px clamp(16px, 4vw, 40px)", marginTop: 48, position: "relative", overflow: "hidden" }}>
-          <BougainvilleaBranch flip style={{ position: "absolute", bottom: -34, left: -44, width: 240, opacity: 0.45 }} />
+          <GoldFloralBranch flip style={{ position: "absolute", bottom: -34, left: -44, width: 240, opacity: 0.45 }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="委託須知" />
             <p style={{ textAlign: "center", color: graphite, whiteSpace: "pre-line", marginTop: 14, lineHeight: 1.8 }}>
@@ -865,8 +858,8 @@ export default function PortfolioPage() {
             textAlign: "center",
           }}
         >
-          <BougainvilleaBranch style={{ position: "absolute", top: -24, right: -30, width: 220, opacity: 0.7 }} />
-          <BougainvilleaBranch flip style={{ position: "absolute", bottom: -28, left: -34, width: 200, opacity: 0.5 }} />
+          <GoldFloralBranch style={{ position: "absolute", top: -24, right: -30, width: 220, opacity: 0.7 }} />
+          <GoldFloralBranch flip style={{ position: "absolute", bottom: -28, left: -34, width: 200, opacity: 0.5 }} />
           <div style={{ position: "relative" }}>
             <div
               style={{
@@ -891,7 +884,7 @@ export default function PortfolioPage() {
             <div className="font-display" style={{ fontSize: 24, fontWeight: 600, marginTop: 16, letterSpacing: "0.08em" }}>
               柳慕縈 <span style={{ color: gold }}>|</span> Ling
             </div>
-            <PankouDivider light />
+            <FloralDivider light />
             <p style={{ opacity: 0.85, letterSpacing: "0.14em", fontSize: 14, marginTop: 14 }}>{portfolioSettings.tagline}</p>
             <a
               href="#/client"
@@ -927,19 +920,87 @@ export default function PortfolioPage() {
           >
             <X size={20} />
           </button>
-          <figure style={{ margin: 0, maxWidth: "min(960px, 100%)", textAlign: "center", position: "relative" }} onClick={(e) => e.stopPropagation()}>
-            <SafeImage
-              key={lightbox.id}
-              priority
-              src={lightbox.imageUrl}
-              alt={lightbox.title || categoryName(lightbox.categoryId)}
-              width={lightbox.width}
-              height={lightbox.height}
-              style={{ maxWidth: "100%", maxHeight: "82vh", objectFit: "contain", borderRadius: 16 }}
-            />
-            <figcaption style={{ color: cloud, marginTop: 12 }}>
+          <button
+            onClick={(e) => { e.stopPropagation(); navigateLightbox(-1); }}
+            aria-label="上一張"
+            style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", background: "rgba(248,249,250,0.14)", color: cloud, border: `1px solid ${gold}`, borderRadius: 999, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}
+          >
+            <ChevronLeft size={22} />
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); navigateLightbox(1); }}
+            aria-label="下一張"
+            style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", background: "rgba(248,249,250,0.14)", color: cloud, border: `1px solid ${gold}`, borderRadius: 999, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}
+          >
+            <ChevronRight size={22} />
+          </button>
+          <figure
+            style={{ margin: 0, maxWidth: "min(960px, 100%)", textAlign: "center", position: "relative", touchAction: "pan-y", userSelect: "none" }}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => { swipeStartRef.current = { x: e.clientX, y: e.clientY }; }}
+            onPointerUp={(e) => {
+              const start = swipeStartRef.current;
+              swipeStartRef.current = null;
+              if (!start) return;
+              const dx = e.clientX - start.x;
+              const dy = e.clientY - start.y;
+              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) navigateLightbox(dx < 0 ? 1 : -1);
+            }}
+            onPointerCancel={() => { swipeStartRef.current = null; }}
+          >
+            {(() => {
+              const hidden = lightbox.isSensitive && !revealed.has(lightbox.id);
+              return (
+                <div style={{ position: "relative", display: "inline-block" }}>
+                  <SafeImage
+                    key={lightbox.id}
+                    priority
+                    hideStatusText={hidden}
+                    src={lightbox.imageUrl}
+                    alt={lightbox.title || categoryName(lightbox.categoryId)}
+                    width={lightbox.width}
+                    height={lightbox.height}
+                    style={{
+                      maxWidth: "100%",
+                      maxHeight: "82vh",
+                      objectFit: "contain",
+                      borderRadius: 16,
+                      filter: hidden ? "blur(26px)" : undefined,
+                    }}
+                  />
+                  {hidden && (
+                    <button
+                      onClick={() => reveal(lightbox.id)}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                        background: "none",
+                        border: "none",
+                        color: cloud,
+                        fontWeight: 600,
+                        fontSize: 15,
+                        textShadow: "0 1px 10px rgba(23,40,31,0.9)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <EyeOff size={24} />
+                      敏感內容
+                      <span style={{ fontSize: 12, fontWeight: 500 }}>點按顯示</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+            <figcaption style={{ color: cloud, marginTop: 12, opacity: 0.9 }}>
               {lightbox.title || categoryName(lightbox.categoryId)}
-              <span style={{ opacity: 0.75 }}>・{categoryName(lightbox.categoryId)}</span>
+              {visibleArtworks.length > 1 && (
+                <span style={{ opacity: 0.7 }}>　{lightboxIndex + 1} / {visibleArtworks.length}</span>
+              )}
             </figcaption>
           </figure>
         </div>
