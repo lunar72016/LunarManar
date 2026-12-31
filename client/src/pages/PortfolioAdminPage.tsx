@@ -6,11 +6,13 @@ import {
   PortfolioData,
   PortfolioDocState,
   cloudinaryTransformUrl,
+  computeDragTargetIndex,
   importStaticPortfolioData,
+  reorderArtworksInCategory,
   savePortfolioData,
   subscribePortfolioDoc,
 } from "@/lib/portfolioStore";
-import { ArrowDown, ArrowUp, EyeOff, ImagePlus, LogOut, Star, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, EyeOff, GripVertical, ImagePlus, LogOut, Star, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /**
@@ -129,6 +131,23 @@ async function uploadToCloudinary(blob: Blob): Promise<string> {
   return data.secure_url;
 }
 
+/** 拖曳排序進行中的狀態（render 用）。shift = 被拖項目高度+間距，其他項目讓位距離。 */
+interface DragInfo {
+  id: number;
+  fromIndex: number;
+  overIndex: number;
+  dy: number;
+  shift: number;
+}
+
+interface DragSession extends DragInfo {
+  startY: number;
+  startScrollY: number;
+  lastClientY: number;
+  tops: number[];
+  heights: number[];
+}
+
 export default function PortfolioAdminPage() {
   const auth = useFirebaseAuth();
   const [docState, setDocState] = useState<PortfolioDocState | null>(null);
@@ -138,7 +157,13 @@ export default function PortfolioAdminPage() {
   const [categoryId, setCategoryId] = useState(1);
   const [uploadTitle, setUploadTitle] = useState("");
   const [uploadSensitive, setUploadSensitive] = useState(false);
+  // 樂觀更新：儲存中先顯示新資料，Firestore 快照回來後清除；儲存失敗清除即還原。
+  const [localData, setLocalData] = useState<PortfolioData | null>(null);
+  const [dragInfo, setDragInfo] = useState<DragInfo | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef(new Map<number, HTMLElement>());
+  const dragRef = useRef<DragSession | null>(null);
+  const autoScrollRaf = useRef<number | null>(null);
 
   const isOwner = auth.user?.email === PORTFOLIO_OWNER_EMAIL;
 
@@ -149,7 +174,11 @@ export default function PortfolioAdminPage() {
     });
   }, [isOwner]);
 
-  const data = docState?.status === "ready" ? docState.data : null;
+  useEffect(() => {
+    setLocalData(null);
+  }, [docState]);
+
+  const data = localData ?? (docState?.status === "ready" ? docState.data : null);
   const categoryArtworks = useMemo(
     () => (data ? data.artworks.filter((a) => a.categoryId === categoryId) : []),
     [data, categoryId],
@@ -205,11 +234,13 @@ export default function PortfolioAdminPage() {
   const runSave = async (next: PortfolioData, successMessage: string) => {
     setBusy(true);
     setNotice("");
+    setLocalData(next);
     try {
       await savePortfolioData(next);
       setNotice(successMessage);
     } catch (error) {
-      setNotice(`儲存失敗：${error instanceof Error ? error.message : String(error)}（若為權限錯誤，請確認 Firestore 規則已設定）`);
+      setLocalData(null);
+      setNotice(`儲存失敗，已還原：${error instanceof Error ? error.message : String(error)}（若為權限錯誤，請確認 Firestore 規則已設定）`);
     } finally {
       setBusy(false);
     }
@@ -277,6 +308,84 @@ export default function PortfolioAdminPage() {
     const i = artworks.findIndex((a) => a.id === artwork.id);
     const j = artworks.findIndex((a) => a.id === target.id);
     [artworks[i], artworks[j]] = [artworks[j], artworks[i]];
+    void runSave({ ...data, artworks }, "順序已更新。");
+  };
+
+  // ---- 拖曳排序（pointer events，支援手機觸控） ----
+  // 把手 touch-action: none 防止拖曳時頁面跟著捲動；靠近視窗上下緣自動捲動。
+  // 拖曳中只做視覺位移（被拖項目跟手指、其他項目讓位），放開才寫 Firestore。
+  const updateDrag = (clientY: number) => {
+    const session = dragRef.current;
+    if (!session) return;
+    session.lastClientY = clientY;
+    session.dy = clientY - session.startY + (window.scrollY - session.startScrollY);
+    session.overIndex = computeDragTargetIndex(session.tops, session.heights, session.fromIndex, session.dy);
+    setDragInfo({
+      id: session.id,
+      fromIndex: session.fromIndex,
+      overIndex: session.overIndex,
+      dy: session.dy,
+      shift: session.shift,
+    });
+  };
+
+  const stopAutoScroll = () => {
+    if (autoScrollRaf.current !== null) {
+      cancelAnimationFrame(autoScrollRaf.current);
+      autoScrollRaf.current = null;
+    }
+  };
+
+  const autoScrollStep = () => {
+    const session = dragRef.current;
+    if (!session) return;
+    const edge = 90;
+    const y = session.lastClientY;
+    let speed = 0;
+    if (y < edge) speed = -Math.ceil((edge - y) / 6);
+    else if (y > window.innerHeight - edge) speed = Math.ceil((y - (window.innerHeight - edge)) / 6);
+    if (speed !== 0) {
+      window.scrollBy(0, speed);
+      updateDrag(y);
+    }
+    autoScrollRaf.current = requestAnimationFrame(autoScrollStep);
+  };
+
+  const startDrag = (event: React.PointerEvent<HTMLElement>, artwork: PortfolioArtwork, index: number) => {
+    if (busy || dragRef.current || categoryArtworks.length < 2) return;
+    const rects = categoryArtworks.map((a) => itemRefs.current.get(a.id)?.getBoundingClientRect());
+    if (rects.some((r) => !r)) return;
+    const measured = rects as DOMRect[];
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const gap = measured.length > 1 ? Math.max(0, measured[1].top - measured[0].bottom) : 12;
+    const session: DragSession = {
+      id: artwork.id,
+      fromIndex: index,
+      overIndex: index,
+      dy: 0,
+      shift: measured[index].height + gap,
+      startY: event.clientY,
+      startScrollY: window.scrollY,
+      lastClientY: event.clientY,
+      tops: measured.map((r) => r.top - measured[0].top),
+      heights: measured.map((r) => r.height),
+    };
+    dragRef.current = session;
+    setDragInfo({ id: session.id, fromIndex: index, overIndex: index, dy: 0, shift: session.shift });
+    setNotice("");
+    stopAutoScroll();
+    autoScrollRaf.current = requestAnimationFrame(autoScrollStep);
+  };
+
+  const endDrag = (commit: boolean) => {
+    const session = dragRef.current;
+    if (!session) return;
+    dragRef.current = null;
+    stopAutoScroll();
+    setDragInfo(null);
+    if (!commit || !data || session.overIndex === session.fromIndex) return;
+    const artworks = reorderArtworksInCategory(data.artworks, categoryId, session.fromIndex, session.overIndex);
     void runSave({ ...data, artworks }, "順序已更新。");
   };
 
@@ -454,19 +563,84 @@ export default function PortfolioAdminPage() {
                   <ImagePlus size={16} style={{ verticalAlign: -3 }} /> {busy ? "處理中…" : "選圖片上傳"}
                 </button>
                 <p style={{ color: graphite, fontSize: 13, margin: 0, lineHeight: 1.6 }}>
-                  上傳前會自動壓縮（最長邊 1600px），新作品排在分類最後，可再用上下移調整順序。
+                  上傳前會自動壓縮（最長邊 1600px），新作品排在分類最後，可再用拉桿拖曳或上下移調整順序。
                 </p>
               </div>
             </section>
 
+            {categoryArtworks.length > 1 && (
+              <p style={{ color: graphite, fontSize: 13, margin: "0 0 10px", lineHeight: 1.6 }}>
+                按住每張左側的拉桿上下拖曳即可調整順序，放開後自動儲存。
+              </p>
+            )}
             <section style={{ display: "grid", gap: 12 }}>
               {categoryArtworks.map((artwork, index) => {
                 const isCover = activeCategory?.coverUrl === artwork.thumbUrl;
+                const isDragged = dragInfo?.id === artwork.id;
+                let dragTransform: string | undefined;
+                if (dragInfo) {
+                  if (isDragged) dragTransform = `translateY(${dragInfo.dy}px) scale(1.015)`;
+                  else if (dragInfo.fromIndex < index && index <= dragInfo.overIndex)
+                    dragTransform = `translateY(${-dragInfo.shift}px)`;
+                  else if (dragInfo.overIndex <= index && index < dragInfo.fromIndex)
+                    dragTransform = `translateY(${dragInfo.shift}px)`;
+                  else dragTransform = "translateY(0px)";
+                }
+                const displayIndex = isDragged && dragInfo ? dragInfo.overIndex : index;
                 return (
                   <article
                     key={artwork.id}
-                    style={{ ...cardStyle, display: "flex", gap: 14, padding: 14, alignItems: "flex-start" }}
+                    ref={(el) => {
+                      if (el) itemRefs.current.set(artwork.id, el);
+                      else itemRefs.current.delete(artwork.id);
+                    }}
+                    style={{
+                      ...cardStyle,
+                      display: "flex",
+                      gap: 10,
+                      padding: 14,
+                      alignItems: "flex-start",
+                      position: "relative",
+                      transform: dragTransform,
+                      transition: dragInfo && !isDragged ? "transform 180ms ease" : undefined,
+                      zIndex: isDragged ? 6 : undefined,
+                      boxShadow: isDragged ? "0 14px 34px rgba(31,56,44,0.28)" : undefined,
+                      borderColor: isDragged ? gold : undefined,
+                    }}
                   >
+                    <button
+                      type="button"
+                      aria-label={`拖曳排序第 ${index + 1} 張`}
+                      title="按住拖曳排序"
+                      disabled={busy || categoryArtworks.length < 2}
+                      onPointerDown={(e) => startDrag(e, artwork, index)}
+                      onPointerMove={(e) => {
+                        if (dragRef.current?.id === artwork.id) updateDrag(e.clientY);
+                      }}
+                      onPointerUp={() => endDrag(true)}
+                      onPointerCancel={() => endDrag(false)}
+                      onContextMenu={(e) => e.preventDefault()}
+                      style={{
+                        alignSelf: "stretch",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 34,
+                        flexShrink: 0,
+                        border: "1px solid rgba(212,163,89,0.5)",
+                        borderRadius: 12,
+                        background: isDragged ? gold : snow,
+                        color: pine,
+                        cursor: isDragged ? "grabbing" : "grab",
+                        touchAction: "none",
+                        userSelect: "none",
+                        WebkitUserSelect: "none",
+                        WebkitTouchCallout: "none",
+                        padding: 0,
+                      }}
+                    >
+                      <GripVertical size={20} />
+                    </button>
                     <div style={{ position: "relative", flexShrink: 0 }}>
                       <img
                         src={artwork.thumbUrl}
@@ -500,7 +674,7 @@ export default function PortfolioAdminPage() {
                     </div>
                     <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 8 }}>
                       <div style={{ fontSize: 13, color: graphite }}>
-                        第 {index + 1} 張・編號 {artwork.id}
+                        第 {displayIndex + 1} 張・編號 {artwork.id}
                         {artwork.isSensitive ? "・敏感內容" : ""}
                       </div>
                       <input
@@ -508,29 +682,29 @@ export default function PortfolioAdminPage() {
                         style={{ ...inputStyle, padding: "7px 10px", fontSize: 14 }}
                         placeholder="標題（選填）"
                         defaultValue={artwork.title}
-                        disabled={busy}
+                        disabled={busy || dragInfo !== null}
                         onBlur={(e) => {
                           const title = e.target.value.trim();
                           if (title !== artwork.title) updateArtwork(artwork, { title }, "標題已更新。");
                         }}
                       />
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-                        <button style={smallButton} disabled={busy || index === 0} onClick={() => moveArtwork(artwork, -1)}>
+                        <button style={smallButton} disabled={busy || dragInfo !== null || index === 0} onClick={() => moveArtwork(artwork, -1)}>
                           <ArrowUp size={13} /> 上移
                         </button>
                         <button
                           style={smallButton}
-                          disabled={busy || index === categoryArtworks.length - 1}
+                          disabled={busy || dragInfo !== null || index === categoryArtworks.length - 1}
                           onClick={() => moveArtwork(artwork, 1)}
                         >
                           <ArrowDown size={13} /> 下移
                         </button>
-                        <button style={smallButton} disabled={busy || isCover} onClick={() => setCover(artwork)}>
+                        <button style={smallButton} disabled={busy || dragInfo !== null || isCover} onClick={() => setCover(artwork)}>
                           <Star size={13} /> 設為封面
                         </button>
                         <button
                           style={smallButton}
-                          disabled={busy}
+                          disabled={busy || dragInfo !== null}
                           onClick={() =>
                             updateArtwork(
                               artwork,
@@ -544,7 +718,7 @@ export default function PortfolioAdminPage() {
                         <select
                           aria-label="移動到其他分類"
                           value={artwork.categoryId}
-                          disabled={busy}
+                          disabled={busy || dragInfo !== null}
                           onChange={(e) => {
                             const nextCategoryId = Number(e.target.value);
                             if (nextCategoryId !== artwork.categoryId) {
@@ -561,7 +735,7 @@ export default function PortfolioAdminPage() {
                         </select>
                         <button
                           style={{ ...smallButton, color: "#b3261e", borderColor: "rgba(179,38,30,0.4)" }}
-                          disabled={busy}
+                          disabled={busy || dragInfo !== null}
                           onClick={() => deleteArtwork(artwork)}
                         >
                           <Trash2 size={13} /> 刪除
