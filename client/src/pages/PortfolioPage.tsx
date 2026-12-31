@@ -15,8 +15,9 @@ const cloud = "var(--hui-cloud)";
 const snow = "var(--hui-snow)";
 const graphite = "var(--hui-graphite)";
 
-// Muse 圖片服務對同時大量請求不穩定（實測整頁同時載入時多數失敗、成功的是隨機的），
-// 所以圖片載入要排隊限流、失敗自動重試，不要一次全部打過去。
+// 分類封面等一般圖片排隊限流、失敗自動重試，避免整頁同時大量請求。
+// 燈箱大圖是使用者正在等的圖，不排隊（priority 直接載入），另有預載與固定舞台，
+// 切換時保留上一張直到新圖就緒，不跳回「載入中」。
 const MAX_CONCURRENT_IMAGE_LOADS = 4;
 const MAX_IMAGE_RETRIES = 6;
 const IMAGE_LOAD_TIMEOUT_MS = 20_000;
@@ -146,11 +147,15 @@ function SafeImage({
           if (cancelled) return;
         }
 
-        slot = acquireImageSlot(priority);
-        await slot.promise;
-        if (cancelled) {
-          slot.release();
-          return;
+        // priority（燈箱等使用者正在等的圖）不排隊，直接載入；
+        // 一般圖片才排隊限流。
+        if (!priority) {
+          slot = acquireImageSlot(false);
+          await slot.promise;
+          if (cancelled) {
+            slot.release();
+            return;
+          }
         }
 
         const ok = await new Promise<boolean>((resolve) => {
@@ -168,7 +173,7 @@ function SafeImage({
           setCurrentSrc(attempt === 0 ? src : withRetryParam(src, attempt));
         });
         settleRef.current = null;
-        slot.release();
+        slot?.release();
         slot = null;
         if (cancelled) return;
         if (ok) return;
@@ -274,6 +279,183 @@ function SafeImage({
   );
 }
 
+
+// ---- 燈箱預載與固定舞台 ----
+
+// 預載過的網址記下來，避免 hover/點開重複發請求；Cloudinary 網址本身可被瀏覽器快取，
+// 不加 cache-busting，預載與燈箱實際載入用同一個網址才會命中快取。
+const preloadedUrls = new Set<string>();
+function preloadImage(src: string) {
+  if (preloadedUrls.has(src)) return;
+  preloadedUrls.add(src);
+  const img = new Image();
+  (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = "high";
+  img.src = src;
+}
+
+/** 預載某分類全部作品的燈箱大圖（目前每分類 2 張），點開/切換即可立即顯示。 */
+function preloadCategoryArtworks(categoryId: number) {
+  for (const a of portfolioArtworks) {
+    if (a.categoryId === categoryId) preloadImage(a.imageUrl);
+  }
+}
+
+/**
+ * 燈箱固定尺寸舞台：同分類作品全部疊在同一舞台預載（縮圖先到先顯示、大圖到再淡入），
+ * 切換時保留上一張畫面直到新圖就緒才淡入，不跳回「載入中」、容器尺寸不變不跳動。
+ * 「載入中」只在首次開啟且第一張圖還沒到時出現。
+ */
+function LightboxStage({
+  artworks,
+  active,
+  revealed,
+  onReveal,
+  categoryLabel,
+}: {
+  artworks: PortfolioArtwork[];
+  active: PortfolioArtwork;
+  revealed: Set<number>;
+  onReveal: (id: number) => void;
+  categoryLabel: string;
+}) {
+  const [readyIds, setReadyIds] = useState<Set<number>>(new Set());
+  const [largeLoadedIds, setLargeLoadedIds] = useState<Set<number>>(new Set());
+  const [displayedId, setDisplayedId] = useState(active.id);
+  const [retries, setRetries] = useState<Record<number, number>>({});
+
+  const markReady = (id: number) =>
+    setReadyIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  const markLargeLoaded = (id: number) => {
+    markReady(id);
+    setLargeLoadedIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  };
+
+  // 新圖就緒（縮圖或大圖任一到）才把畫面切過去；未就緒前維持上一張。
+  useEffect(() => {
+    if (readyIds.has(active.id)) setDisplayedId(active.id);
+  }, [active.id, readyIds]);
+
+  const activeHidden = active.isSensitive && !revealed.has(active.id);
+  const showPlaceholder = !readyIds.has(displayedId);
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        height: "min(840px, calc(100dvh - 128px))",
+        minHeight: 300,
+        overflow: "hidden",
+        borderRadius: 16,
+      }}
+    >
+      {artworks.map((a) => {
+        const hidden = a.isSensitive && !revealed.has(a.id);
+        const retry = retries[a.id] ?? 0;
+        const imgStyle: React.CSSProperties = {
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "contain",
+          display: "block",
+        };
+        return (
+          <div
+            key={a.id}
+            aria-hidden={a.id !== displayedId}
+            style={{
+              position: "absolute",
+              inset: 0,
+              opacity: a.id === displayedId && readyIds.has(a.id) ? 1 : 0,
+              transition: "opacity 0.25s ease",
+              filter: hidden ? "blur(26px)" : undefined,
+              pointerEvents: "none",
+            }}
+          >
+            {/* 縮圖（w_640）先顯示，大圖載好再淡入覆蓋，體感立即有圖。 */}
+            <img
+              src={a.thumbUrl}
+              alt=""
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+              decoding="async"
+              style={imgStyle}
+              ref={(el) => {
+                if (el?.complete && el.naturalWidth > 0) markReady(a.id);
+              }}
+              onLoad={() => markReady(a.id)}
+            />
+            <img
+              src={retry === 0 ? a.imageUrl : withRetryParam(a.imageUrl, retry)}
+              alt={a.title || categoryLabel}
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+              decoding="async"
+              fetchPriority={a.id === active.id ? "high" : "auto"}
+              style={{
+                ...imgStyle,
+                opacity: largeLoadedIds.has(a.id) ? 1 : 0,
+                transition: "opacity 0.25s ease",
+              }}
+              ref={(el) => {
+                if (el?.complete && el.naturalWidth > 0) markLargeLoaded(a.id);
+              }}
+              onLoad={() => markLargeLoaded(a.id)}
+              onError={() => {
+                if (retry < 2) {
+                  setRetries((prev) => ({ ...prev, [a.id]: retry + 1 }));
+                }
+              }}
+            />
+          </div>
+        );
+      })}
+      {showPlaceholder && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: cloud,
+            opacity: 0.85,
+            fontSize: 14,
+            letterSpacing: "0.08em",
+          }}
+        >
+          圖片載入中…
+        </div>
+      )}
+      {activeHidden && displayedId === active.id && readyIds.has(active.id) && (
+        <button
+          onClick={() => onReveal(active.id)}
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            background: "none",
+            border: "none",
+            color: cloud,
+            fontWeight: 600,
+            fontSize: 15,
+            textShadow: "0 1px 10px rgba(23,40,31,0.9)",
+            cursor: "pointer",
+          }}
+        >
+          <EyeOff size={24} />
+          敏感內容
+          <span style={{ fontSize: 12, fontWeight: 500 }}>點按顯示</span>
+        </button>
+      )}
+    </div>
+  );
+}
 
 // ---- 裝飾元件：金色細線條花卉線描（大花瓣細脈紋、細莖、花苞、點狀花蕊）----
 
@@ -488,6 +670,7 @@ export default function PortfolioPage() {
   const openCategory = (id: number) => {
     const first = portfolioArtworks.find((a) => a.categoryId === id);
     if (!first) return;
+    preloadCategoryArtworks(id);
     setRevealed(new Set());
     setLightbox(first);
   };
@@ -675,6 +858,9 @@ export default function PortfolioPage() {
                 <button
                   key={c.id}
                   onClick={() => openCategory(c.id)}
+                  onMouseEnter={() => preloadCategoryArtworks(c.id)}
+                  onTouchStart={() => preloadCategoryArtworks(c.id)}
+                  onFocus={() => preloadCategoryArtworks(c.id)}
                   aria-label={`${c.name}，點開看作品`}
                   className="pf-lift"
                   style={{
@@ -935,7 +1121,7 @@ export default function PortfolioPage() {
             <ChevronRight size={22} />
           </button>
           <figure
-            style={{ margin: 0, maxWidth: "min(960px, 100%)", textAlign: "center", position: "relative", touchAction: "pan-y", userSelect: "none", cursor: "grab" }}
+            style={{ margin: 0, width: "min(960px, 100%)", textAlign: "center", position: "relative", touchAction: "pan-y", userSelect: "none", cursor: "grab" }}
             onClick={(e) => e.stopPropagation()}
             onDragStart={(e) => e.preventDefault()}
             onPointerDown={(e) => {
@@ -960,55 +1146,15 @@ export default function PortfolioPage() {
             }}
             onPointerCancel={() => { swipeStartRef.current = null; }}
           >
-            {(() => {
-              const hidden = lightbox.isSensitive && !revealed.has(lightbox.id);
-              return (
-                <div style={{ position: "relative", display: "inline-block" }}>
-                  <SafeImage
-                    key={lightbox.id}
-                    priority
-                    hideStatusText={hidden}
-                    src={lightbox.imageUrl}
-                    alt={lightbox.title || categoryName(lightbox.categoryId)}
-                    width={lightbox.width}
-                    height={lightbox.height}
-                    style={{
-                      maxWidth: "100%",
-                      maxHeight: "82vh",
-                      objectFit: "contain",
-                      borderRadius: 16,
-                      filter: hidden ? "blur(26px)" : undefined,
-                    }}
-                  />
-                  {hidden && (
-                    <button
-                      onClick={() => reveal(lightbox.id)}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 6,
-                        background: "none",
-                        border: "none",
-                        color: cloud,
-                        fontWeight: 600,
-                        fontSize: 15,
-                        textShadow: "0 1px 10px rgba(23,40,31,0.9)",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <EyeOff size={24} />
-                      敏感內容
-                      <span style={{ fontSize: 12, fontWeight: 500 }}>點按顯示</span>
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
-            <figcaption style={{ color: cloud, marginTop: 12, opacity: 0.9 }}>
+            <LightboxStage
+              key={lightbox.categoryId}
+              artworks={lightboxArtworks}
+              active={lightbox}
+              revealed={revealed}
+              onReveal={reveal}
+              categoryLabel={categoryName(lightbox.categoryId)}
+            />
+            <figcaption style={{ color: cloud, marginTop: 12, opacity: 0.9, minHeight: 24 }}>
               {categoryName(lightbox.categoryId)}
               {lightbox.title && <span style={{ opacity: 0.85 }}>・{lightbox.title}</span>}
               {lightboxArtworks.length > 1 && (

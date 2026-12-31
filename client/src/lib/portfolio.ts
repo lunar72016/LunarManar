@@ -97,7 +97,8 @@ const artwork = (
   categoryId,
   title,
   description: "",
-  imageUrl: img(id, 1600),
+  // 燈箱大圖用 w_1200：手機與桌機燈箱寬度都夠清晰，檔案比 w_1600 小、載入快。
+  imageUrl: img(id, 1200),
   thumbUrl: img(id, 640),
   width,
   height,
