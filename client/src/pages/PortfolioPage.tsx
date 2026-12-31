@@ -686,7 +686,10 @@ export default function PortfolioPage() {
         @media (max-width:820px){
           .pf-hero-grid{grid-template-columns:1fr}
           .pf-hero-visual{width:min(380px,92%)}
-          .pf-hero-branch{height:380px;right:-52px;top:-16px;opacity:.92}
+          /* 手機版枝條縮小靠右上：下端停在署名金線／按鈕區上方，不遮文字與按鈕 */
+          .pf-hero-branch{height:248px;right:-50px;top:-18px;opacity:.9}
+          /* 區塊枝條往內放露出完整花與垂苞，下端停在分隔線金線上方 */
+          .pf-section-branch{height:172px!important;right:0!important;top:-40px!important}
           /* 手機版 hero 按鈕：整組置中填滿（hero 內距留邊，不貼邊），三顆等寬等高並排、文字不換行 */
           .pf-hero-actions{width:100%;justify-content:center;flex-wrap:nowrap!important;gap:8px!important;align-items:stretch}
           .pf-hero-actions a{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;font-size:clamp(13px,4vw,15px);line-height:1.2;padding:9px 4px!important;box-sizing:border-box}
@@ -806,7 +809,7 @@ export default function PortfolioPage() {
 
         {/* Categories */}
         <section id="portfolio-categories" style={{ background: marbleSage, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
-          <GoldHeroBranch style={{ position: "absolute", top: -44, right: -58, height: 205, width: "auto", opacity: 0.82 }} />
+          <GoldHeroBranch className="pf-section-branch" style={{ position: "absolute", top: -44, right: -10, height: 205, width: "auto", opacity: 0.82 }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="作品集" sub="依畫風分類，點進去看範例作品" />
 
@@ -922,7 +925,7 @@ export default function PortfolioPage() {
 
         {/* Pricing */}
         <section id="portfolio-pricing" style={{ background: marbleCream, borderRadius: 36, padding: "38px clamp(16px, 4vw, 36px)", marginTop: 26, position: "relative", overflow: "hidden" }}>
-          <GoldHeroBranch style={{ position: "absolute", top: -44, right: -58, height: 205, width: "auto", opacity: 0.78 }} />
+          <GoldHeroBranch className="pf-section-branch" style={{ position: "absolute", top: -44, right: -10, height: 205, width: "auto", opacity: 0.78 }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="價目表" />
             <div style={{ maxWidth: 760, margin: "18px auto 0", textAlign: "center", color: graphite, lineHeight: 1.9 }}>
@@ -990,7 +993,7 @@ export default function PortfolioPage() {
 
         {/* Terms */}
         <section id="portfolio-terms" style={{ background: marbleCream, borderRadius: 36, padding: "40px clamp(16px, 4vw, 40px)", marginTop: 48, position: "relative", overflow: "hidden" }}>
-          <GoldHeroBranch style={{ position: "absolute", top: -44, right: -58, height: 205, width: "auto", opacity: 0.78 }} />
+          <GoldHeroBranch className="pf-section-branch" style={{ position: "absolute", top: -44, right: -10, height: 205, width: "auto", opacity: 0.78 }} />
           <div style={{ position: "relative" }}>
             <SectionHeading title="委託須知" />
             <p style={{ textAlign: "center", color: graphite, whiteSpace: "pre-line", marginTop: 14, lineHeight: 1.8 }}>
