@@ -229,16 +229,18 @@
   .client-portal input,
   .client-portal textarea { font-size: 16px; }
 }
-/* Header 上的次要按鈕（重臨畫案）：金邊膠囊，與其他按鈕同風格 */
+/* Header 按鈕（重臨畫案）：與作品集「委託單」按鈕同風格——實心芥末金膠囊＋深綠字。
+   與「懸榜昭繪」頁籤的主次以尺寸區分：此鈕維持 size=sm 小尺寸，頁籤較大。 */
 .client-portal .client-header-btn {
   border-radius: 999px !important;
-  border: 1px solid rgba(212,163,89,0.8) !important;
-  background: rgba(212,163,89,0.14) !important;
-  color: #f4e6c6 !important;
-  font-weight: 600;
+  border: 1px solid rgba(255,250,240,0.65) !important;
+  background: #d4a359 !important;
+  color: #1f382c !important;
+  font-weight: 700;
   padding-inline: 18px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.25);
 }
 .client-portal .client-header-btn:hover:not(:disabled) {
-  background: rgba(212,163,89,0.3) !important;
-  color: #fffaf0 !important;
+  background: #bd8a45 !important;
+  color: #1f382c !important;
 }
