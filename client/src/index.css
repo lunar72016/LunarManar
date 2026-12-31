@@ -115,3 +115,99 @@
   button, a, [role="button"] { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
   button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active { transform: scale(0.97); }
 }
+
+/* 委託單（#/client）與作品集頁統一視覺：深墨綠／鼠尾草綠／芥末金／暖米白、
+   大理石紋區塊、金線花卉裝飾、統一正常圓角、單色卡片。只影響 .client-portal 範圍，
+   不動管理頁與作品集頁；表單欄位維持高對比底色確保可讀。 */
+.client-portal {
+  background:
+    linear-gradient(140deg, rgba(255,255,255,0.7), rgba(255,255,255,0) 45%),
+    repeating-linear-gradient(118deg, rgba(92,138,109,0.09) 0 2px, transparent 2px 100px),
+    repeating-linear-gradient(28deg, rgba(212,163,89,0.12) 0 1px, transparent 1px 140px),
+    linear-gradient(165deg, #faf6ea, #f3ecdb 55%, #f8f3e6) !important;
+  color: #1f382c !important;
+}
+.client-portal .client-header {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(212,163,89,0.55);
+  border-radius: 32px;
+  background:
+    radial-gradient(ellipse 70% 55% at 85% 0%, rgba(127,174,139,0.35), transparent 60%),
+    repeating-linear-gradient(118deg, rgba(212,163,89,0.07) 0 2px, transparent 2px 110px),
+    linear-gradient(155deg, #274636, #1f382c 55%, #182c22) !important;
+  color: #fffaf0 !important;
+}
+.client-portal .client-header > *:not(svg) { position: relative; z-index: 1; }
+.client-portal .client-header h1 { color: #fffaf0; letter-spacing: 0.04em; }
+.client-portal .client-tabs {
+  border: 1px solid rgba(212,163,89,0.45) !important;
+  border-radius: 20px !important;
+  background: #fffaf0 !important;
+}
+.client-portal .client-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(212,163,89,0.45) !important;
+  border-radius: 20px !important;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.55), rgba(255,255,255,0) 42%),
+    repeating-linear-gradient(115deg, rgba(92,138,109,0.07) 0 2px, transparent 2px 90px),
+    linear-gradient(160deg, #fffaf0, #faf3e2 60%, #fdf8ec) !important;
+  color: #1f382c;
+}
+.client-portal .client-card > *:not(svg) { position: relative; z-index: 1; }
+.client-portal .client-card h2,
+.client-portal .client-card h3 { color: #1f382c; letter-spacing: 0.04em; }
+.client-portal .client-card article,
+.client-portal .client-inner-card {
+  border: 1px solid rgba(212,163,89,0.4) !important;
+  border-radius: 20px !important;
+  background: #fffdf6 !important;
+}
+.client-portal .client-sage-box {
+  border: 1px solid rgba(212,163,89,0.4) !important;
+  border-radius: 20px !important;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.5), rgba(255,255,255,0) 45%),
+    linear-gradient(160deg, #e7efe4, #dfe9dc 60%, #eef3ea) !important;
+}
+.client-portal input,
+.client-portal textarea,
+.client-portal [data-slot="select-trigger"] {
+  background: #fffef9 !important;
+  border-color: rgba(92,138,109,0.45) !important;
+  border-radius: 12px !important;
+  color: #1f382c !important;
+}
+.client-portal input:focus-visible,
+.client-portal textarea:focus-visible,
+.client-portal [data-slot="select-trigger"]:focus-visible {
+  border-color: #d4a359 !important;
+  box-shadow: 0 0 0 3px rgba(212,163,89,0.28) !important;
+}
+.client-portal label { color: #1f382c; }
+.client-portal strong { font-weight: 700; color: #1f382c; }
+.client-portal .client-primary-btn {
+  border-radius: 999px !important;
+  background: #d4a359 !important;
+  color: #1f382c !important;
+  font-weight: 700;
+}
+.client-portal .client-primary-btn:hover:not(:disabled) { background: #bd8a45 !important; }
+.client-portal .client-outline-btn {
+  border-radius: 999px !important;
+  border-color: rgba(196,154,88,0.75) !important;
+  background: #fffdf6 !important;
+  color: #1f382c !important;
+}
+.client-portal .client-outline-btn:hover:not(:disabled) { background: #e7efe4 !important; }
+.client-portal .client-schedule-option {
+  border-radius: 20px !important;
+  background: #fffdf6 !important;
+}
+.client-portal .client-schedule-option[data-active="true"] {
+  border-color: #d4a359 !important;
+  background: #e7efe4 !important;
+  box-shadow: 0 0 0 1px #d4a359 inset;
+}

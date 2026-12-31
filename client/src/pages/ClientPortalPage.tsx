@@ -8,6 +8,7 @@ import { useFirebaseAuth } from "@/contexts/FirebaseAuthContext";
 import { SafariGoogleSignInHint } from "@/components/SafariGoogleSignInHint";
 import { PublicSubmissionForm, PublicSubmissionFormState } from "@/components/PublicSubmissionForm";
 import { ClientProgressPanel } from "@/components/ClientProgressPanel";
+import { FloralDivider, GoldFloralBranch } from "@/components/GoldFloral";
 import { ClientProgress, ClientSubmission, buildPendingClientProgress, buildPendingProgressFromSubmission, createPortalAccessCode, getClientProgressPath, hydrateClientSubmission, isPortalAccessCode, normalizeReferenceUrls } from "@/lib/clientPortal";
 import { ArtworkItem, LicenseOption, PaymentState, PrivacyMode, RushLevel, ScheduleType, applyAutomaticPricing, contactChannels, createArtworkItem, createBlankCommission, formatCurrency, formatDisplayDate, getAvailableFinishes, getAvailableQSizes, getAvailableScopes, statusMeta, weekLabel } from "@/lib/commission";
 import { describeAnonymousAuthError, describeFirebaseAuthError, firebaseAuth, firestoreDb } from "@/lib/firebase";
@@ -24,7 +25,7 @@ const emptyForm: PublicSubmissionFormState = {
 };
 
 const socialLinks = [
-  { label: "作品集與委託須知", href: "https://lunar72016.wixsite.com/muing", icon: Palette },
+  { label: "作品集與委託須知", href: "#/portfolio", icon: Palette },
   { label: "Facebook", href: "https://www.facebook.com/liu.mu.ying.760255", icon: Facebook },
   { label: "Threads", href: "https://www.threads.com/@liu_mu_ying", icon: AtSign },
   { label: "X", href: "https://x.com/Muing_315830", icon: XBrandIcon, iconOnly: true },
@@ -260,15 +261,15 @@ export default function ClientPortalPage({ initialTab }: { initialTab?: PortalTa
 
   const signedInWithGoogle = Boolean(user && !user.isAnonymous);
   return (
-    <main className="min-h-screen bg-[#f6f5ef] px-4 py-6 text-[#283b31] sm:px-8 sm:py-10">
+    <main className="client-portal min-h-screen bg-[#f6f5ef] px-4 py-6 text-[#283b31] sm:px-8 sm:py-10">
       <section className="mx-auto max-w-3xl">
-        <header className="rounded-[2rem] bg-[#283b31] px-6 py-8 text-[#fffdfa] shadow-[0_18px_48px_rgba(40,59,49,.16)] sm:px-10">
+        <header className="client-header rounded-[2rem] bg-[#283b31] px-6 py-8 text-[#fffdfa] shadow-[0_18px_48px_rgba(40,59,49,.16)] sm:px-10"><GoldFloralBranch style={{ position: "absolute", top: -18, right: -24, width: 280, opacity: 0.85 }} /><GoldFloralBranch flip style={{ position: "absolute", bottom: -30, left: -30, width: 240, opacity: 0.5 }} />
           <div className="flex flex-wrap items-center justify-between gap-3 text-[#dbe8dc]"><div className="flex items-center gap-3"><MoonStar className="h-6 w-6" /><span className="text-xs font-semibold tracking-[.18em]">繪月錄 · 寄墨主入口</span></div><Button type="button" variant="outline" size="sm" className="border-[#a9c1ad]/70 bg-[#355b48]/65 text-[#fffdfa] hover:bg-[#456e57] hover:text-[#fffdfa]" onClick={() => { window.location.hash = "/"; }}>重臨畫案</Button></div>
           <h1 className="mt-5 font-display text-3xl sm:text-4xl">把委託內容，交給月光妥善收錄。</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[#d8e4da]">您可先填寫墨諾函箋，並隨時以 Google 帳號或專屬驗證碼查看自己的畫約進度。</p>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#d8e4da]">您可先填寫墨諾函箋，並隨時以 Google 帳號或專屬驗證碼查看自己的畫約進度。</p><div className="max-w-xs"><FloralDivider light /></div>
           <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">{socialLinks.map(({ label, href, icon: Icon, iconOnly }) => <a key={label} href={href} target="_blank" rel="noreferrer noopener" aria-label={label} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full border border-[#f8f9fa]/35 bg-[#f8f9fa]/18 px-3 py-1.5 text-[11px] font-medium text-[#e4c27e] transition hover:bg-[#f8f9fa]/30 hover:text-[#d4a359]"><Icon className="h-3.5 w-3.5 shrink-0" />{!iconOnly && <span className="truncate">{label}</span>}</a>)}</div>
         </header>
-        <div className="mt-5 flex rounded-2xl border border-[#cfd9cf] bg-[#fffdfa] p-1.5">
+        <div className="client-tabs mt-5 flex rounded-2xl border border-[#cfd9cf] bg-[#fffdfa] p-1.5">
           <TabButton active={tab === "submit"} onClick={() => setTab("submit")} icon={<ClipboardList />}>懸榜昭繪</TabButton>
           <TabButton active={tab === "progress"} onClick={() => setTab("progress")} icon={<Sparkles />}>檢視遞臻</TabButton>
         </div>
