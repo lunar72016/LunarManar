@@ -1,147 +1,333 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 
 /**
  * 金色細線條花卉線描裝飾（作品集頁與委託單頁共用同一套）。
  *
- * 生長邏輯（2026-12-31 依使用者指正重繪）：
- * - 花瓣彼此不重疊：五片花瓣各自收在 72° 扇形內，線條不穿透相鄰花瓣。
- * - 兩朵花彼此不重疊；花莖只接到花瓣邊緣，不穿進花面。
- * - 葉片以葉柄連在莖的節點上，葉尖順著枝條生長方向向外，
- *   互生／對生有規律，不飄在空中、方向不雜亂。
- * - 花苞只長在側枝末端，苞尖方向與側枝末端切線一致。
+ * 畫法邏輯（2026-12-31 依使用者回饋重繪）：
+ * - 花朵有正面／3/4 側／側面等不同角度，花瓣大小寬窄、翻折方向各異，
+ *   不是全都正面對稱；葉片有平展、捲曲、垂墜等角度，大小漸變。
+ * - 枝條自然彎折（S 形弧線），側枝由節點以自然角度分出，
+ *   花苞在枝端順切線方向；葉柄連莖、順生長方向，不飄空。
+ * - 花葉可適度重疊，但線條不穿透：後層花瓣／枝條以 SVG mask
+ *   擦除被前層遮住的部分，整體整潔乾淨。
+ * - 手繪感：主線（枝條、分隔線）用填色路徑做出漸粗漸細
+ *   （起筆細、中段粗、收筆尖），曲線帶輕微不規則擾動；
+ *   花瓣脈紋、葉脈用更細的線與主輪廓拉開層次。
  */
 const goldLine = "#c49a58";
-const goldLineSoft = "rgba(196,154,88,0.75)";
+const goldLineSoft = "rgba(196,154,88,0.72)";
 
-/** 一朵金線花：五片不重疊的花瓣（細脈紋）＋點狀花蕊，中心一點九重葛粉。 */
-export function GoldFlower({ x, y, s = 1, rotate = 0 }: { x: number; y: number; s?: number; rotate?: number }) {
-  // 花瓣半寬收在扇形內：最寬處約 ±13（距中心約 25），夾角約 28° < 36°，不與鄰瓣交疊。
-  const petal = "M0,0 C-10,-5 -16,-22 -11,-38 C-7,-50 7,-50 11,-38 C16,-22 10,-5 0,0 Z";
-  const veins = [
-    "M0,-4 C-4,-16 -5,-30 -4,-44",
-    "M0,-4 C0,-18 0,-32 0,-46",
-    "M0,-4 C4,-16 5,-30 4,-44",
-    "M0,-4 C-7,-12 -10,-24 -9,-36",
-    "M0,-4 C7,-12 10,-24 9,-36",
-  ];
+type Pt = [number, number];
+
+/** 手繪漸粗漸細的填色線條：沿三次貝茲取樣，寬度起細、中粗、收尖，帶輕微抖動。 */
+function taperedPath(p0: Pt, p1: Pt, p2: Pt, p3: Pt, w0 = 1.2, w1 = 0.7, bulge = 0.55, seed = 1): string {
+  const N = 44;
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const mt = 1 - t;
+    const x = mt ** 3 * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t ** 3 * p3[0];
+    const y = mt ** 3 * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t ** 3 * p3[1];
+    const dx = 3 * mt * mt * (p1[0] - p0[0]) + 6 * mt * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]);
+    const dy = 3 * mt * mt * (p1[1] - p0[1]) + 6 * mt * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const w = (w0 + (w1 - w0) * t + bulge * Math.sin(Math.PI * t)) / 2;
+    const wob =
+      Math.sin(t * 9 + seed * 2.3) * 0.22 * Math.sin(Math.PI * t) +
+      Math.sin(t * 19 + seed) * 0.07 * Math.sin(Math.PI * t);
+    const cx = x + nx * wob;
+    const cy = y + ny * wob;
+    left.push([cx + nx * w, cy + ny * w]);
+    right.push([cx - nx * w, cy - ny * w]);
+  }
+  const pts = [...left, ...right.reverse()];
+  return "M" + pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" L") + " Z";
+}
+
+function Tapered({ p, w0, w1, bulge, seed }: { p: [Pt, Pt, Pt, Pt]; w0?: number; w1?: number; bulge?: number; seed?: number }) {
+  return <path d={taperedPath(p[0], p[1], p[2], p[3], w0, w1, bulge, seed)} fill={goldLine} stroke="none" />;
+}
+
+/** 湯匙形花瓣：窄基、寬圓尖，bend 為尖端翻折偏移。原點在花心，尖朝 -y。 */
+function petalPath(L: number, W: number, bend = 0): string {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.5">
-      {[0, 72, 144, 216, 288].map((r) => (
-        <g key={r} transform={`rotate(${r})`}>
-          <path d={petal} fill="rgba(255,251,240,0.05)" />
-          {veins.map((v) => (
-            <path key={v} d={v} stroke={goldLineSoft} strokeWidth="0.8" />
-          ))}
-        </g>
+    `M0,0 C${-W * 0.3},${-L * 0.3} ${bend * 0.55 - W * 0.66},${-L * 0.6} ${bend - W * 0.46},${-L * 0.88} ` +
+    `C${bend - W * 0.24},${-L * 1.03} ${bend + W * 0.28},${-L * 1.02} ${bend + W * 0.48},${-L * 0.85} ` +
+    `C${bend * 0.55 + W * 0.64},${-L * 0.58} ${W * 0.32},${-L * 0.28} 0,0 Z`
+  );
+}
+
+type PetalSpec = { angle: number; L: number; W: number; bend: number; front?: boolean };
+
+function Petal({ angle, L, W, bend }: PetalSpec) {
+  const veins = [-0.34, 0, 0.34].map(
+    (t) => `M0,${-L * 0.07} Q${t * W * 0.85},${-L * 0.48} ${bend + t * W * 0.4},${-L * 0.87}`,
+  );
+  return (
+    <g transform={`rotate(${angle})`}>
+      <path d={petalPath(L, W, bend)} fill="none" />
+      {veins.map((d) => (
+        <path key={d} d={d} stroke={goldLineSoft} strokeWidth="0.8" fill="none" />
       ))}
-      {[-12, -6, 0, 6, 12].map((dx, i) => (
-        <g key={dx}>
-          <path d={`M0,0 Q${dx * 0.5},${-7 - (i % 2) * 3} ${dx},${-12 - (i % 2) * 4}`} stroke={goldLineSoft} strokeWidth="0.9" />
-          <circle cx={dx} cy={-13 - (i % 2) * 4} r="1.7" fill={goldLine} stroke="none" />
-        </g>
-      ))}
-      <circle r="2.4" fill="#e88ca0" stroke="none" opacity="0.9" />
     </g>
   );
 }
 
-/** 金線花苞：原點在苞基部，苞尖朝 -y；放置時 rotate 對齊側枝末端切線。 */
-function GoldBud({ x, y, rotate = 0, s = 1 }: { x: number; y: number; rotate?: number; s?: number }) {
+function PetalSilhouette({ angle, L, W, bend }: PetalSpec) {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.4">
-      <path d="M0,0 C-7,-9 -8,-24 0,-36 C8,-24 7,-9 0,0 Z" fill="rgba(255,251,240,0.05)" />
+    <g transform={`rotate(${angle})`}>
+      <path d={petalPath(L, W, bend)} fill="black" />
+    </g>
+  );
+}
+
+/** 一朵花：後層花瓣以 mask 擦除被前層遮住的線條，不穿透。 */
+function Flower({ petals, stamens }: { petals: PetalSpec[]; stamens: Pt[] }) {
+  const rawId = useId();
+  const maskId = `gf-${rawId.replace(/[^a-zA-Z0-9]/g, "")}`;
+  const front = petals.filter((p) => p.front);
+  const back = petals.filter((p) => !p.front);
+  return (
+    <g fill="none" stroke={goldLine} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <mask id={maskId}>
+        <rect x="-90" y="-90" width="180" height="180" fill="white" />
+        {front.map((p, i) => (
+          <PetalSilhouette key={i} {...p} />
+        ))}
+      </mask>
+      <g mask={`url(#${maskId})`}>
+        {back.map((p, i) => (
+          <Petal key={i} {...p} />
+        ))}
+      </g>
+      {front.map((p, i) => (
+        <Petal key={i} {...p} />
+      ))}
+      {stamens.map(([dx, dy], i) => (
+        <g key={i}>
+          <path d={`M0,0 Q${dx * 0.45},${dy * 0.55} ${dx},${dy}`} stroke={goldLineSoft} strokeWidth="0.85" fill="none" />
+          <circle cx={dx} cy={dy} r="1.8" fill={goldLine} stroke="none" />
+        </g>
+      ))}
+      <circle r="2.3" fill="#e88ca0" stroke="none" opacity="0.9" />
+    </g>
+  );
+}
+
+const FRONT_PETALS: PetalSpec[] = [
+  { angle: -152, L: 38, W: 27, bend: 5 },
+  { angle: -52, L: 56, W: 33, bend: -6 },
+  { angle: 36, L: 52, W: 29, bend: 8 },
+  { angle: -98, L: 50, W: 32, bend: -7, front: true },
+  { angle: -8, L: 60, W: 34, bend: 6, front: true },
+  { angle: 82, L: 52, W: 33, bend: 7, front: true },
+  { angle: 140, L: 40, W: 30, bend: -6, front: true },
+];
+const FRONT_STAMENS: Pt[] = [
+  [-16, -13],
+  [-8, -18],
+  [1, -20],
+  [10, -17],
+  [17, -11],
+];
+
+const THREE_QUARTER_PETALS: PetalSpec[] = [
+  { angle: -122, L: 44, W: 28, bend: -8 },
+  { angle: 24, L: 50, W: 25, bend: 10 },
+  { angle: 96, L: 38, W: 25, bend: 8 },
+  { angle: -74, L: 56, W: 34, bend: -9, front: true },
+  { angle: -28, L: 62, W: 33, bend: 8, front: true },
+  { angle: 126, L: 40, W: 31, bend: -7, front: true },
+];
+const THREE_QUARTER_STAMENS: Pt[] = [
+  [-18, -12],
+  [-10, -17],
+  [-1, -19],
+  [8, -16],
+  [15, -10],
+];
+
+const SIDE_PETALS: PetalSpec[] = [
+  { angle: -80, L: 42, W: 27, bend: -9 },
+  { angle: 88, L: 38, W: 26, bend: 8 },
+  { angle: 52, L: 42, W: 22, bend: 9 },
+  { angle: -38, L: 50, W: 26, bend: -6, front: true },
+  { angle: 8, L: 56, W: 29, bend: 6, front: true },
+  { angle: 148, L: 30, W: 24, bend: -5, front: true },
+];
+const SIDE_STAMENS: Pt[] = [
+  [-13, -16],
+  [-4, -21],
+  [6, -20],
+  [14, -14],
+];
+
+/** 正面花（分類卡角飾等單朵使用）。 */
+export function GoldFlower({ x, y, s = 1, rotate = 0 }: { x: number; y: number; s?: number; rotate?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`}>
+      <Flower petals={FRONT_PETALS} stamens={FRONT_STAMENS} />
+    </g>
+  );
+}
+
+/** 葉片：原點在葉柄基部（落在莖節點上），葉尖朝 +x，bend 為葉尖垂墜偏移。 */
+function leafPath(L: number, W: number, bend = 0): string {
+  return (
+    `M10,0 C${L * 0.34},${-W} ${L * 0.74},${bend - W * 0.58} ${L},${bend} ` +
+    `C${L * 0.72},${bend + W * 0.62} ${L * 0.32},${W * 0.78} 10,0 Z`
+  );
+}
+
+type LeafSpec = { x: number; y: number; rotate: number; s: number; L: number; W: number; bend: number; curl?: boolean };
+
+function Leaf({ L, W, bend, curl }: { L: number; W: number; bend: number; curl?: boolean }) {
+  const veins = [`M12,0 Q${L * 0.52},${bend * 0.55 - W * 0.18} ${L - 3},${bend}`];
+  for (const t of [0.36, 0.58]) {
+    const x = 10 + (L - 10) * t;
+    const y = bend * t * t - W * 0.08;
+    veins.push(`M${x},${y} Q${x + L * 0.06},${y - W * 0.26} ${x + L * 0.1},${y - W * 0.34}`);
+    veins.push(`M${x},${y} Q${x + L * 0.06},${y + W * 0.2} ${x + L * 0.09},${y + W * 0.24}`);
+  }
+  if (curl) veins.push(`M14,${W * 0.34} Q${L * 0.52},${bend * 0.6 + W * 0.3} ${L - 6},${bend + 2}`);
+  return (
+    <g fill="none" stroke={goldLine} strokeWidth="1.4" strokeLinecap="round">
+      <path d="M0,0 C4,0 7,0 10,0" strokeWidth="1.15" />
+      <path d={leafPath(L, W, bend)} />
+      {veins.map((d) => (
+        <path key={d} d={d} stroke={goldLineSoft} strokeWidth="0.75" fill="none" />
+      ))}
+    </g>
+  );
+}
+
+function PlacedLeaf({ x, y, rotate, s, ...leaf }: LeafSpec) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`}>
+      <Leaf {...leaf} />
+    </g>
+  );
+}
+
+/** 花苞：原點在苞基部，苞尖朝 -y；放置時 rotate 對齊枝端切線。 */
+function GoldBud({ x, y, rotate = 0, s = 1 }: { x: number; y: number; rotate?: number; s?: number }) {
+  const L = 42;
+  const W = 17;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d={`M0,0 C${-W * 0.62},${-L * 0.3} ${-W * 0.5},${-L * 0.78} 1,${-L} C${W * 0.62},${-L * 0.8} ${W * 0.55},${-L * 0.32} 0,0 Z`} />
       <path
-        d="M0,-3 C-2,-13 -2,-24 0,-33 M0,-3 C3,-12 3,-22 2,-31 M0,-3 C-4,-11 -4,-20 -3,-29"
+        d={`M-1,-4 C${-W * 0.3},${-L * 0.42} ${-W * 0.22},${-L * 0.72} 0,${-L * 0.94} M3,-4 C${W * 0.34},${-L * 0.4} ${W * 0.3},${-L * 0.68} ${W * 0.16},${-L * 0.88}`}
         stroke={goldLineSoft}
         strokeWidth="0.8"
       />
-      {/* 萼片：由苞基部沿苞身兩側上包，連著苞基不懸空 */}
-      <path d="M0,0 Q-6,-3 -7,-10 M0,0 Q6,-3 7,-10" stroke={goldLineSoft} strokeWidth="1" />
+      <path d="M0,1 C-5,-2 -8,-7 -9,-13 M0,1 C5,-2 8,-6 9,-11" stroke={goldLineSoft} strokeWidth="1" />
     </g>
   );
 }
 
-/**
- * 金線葉片：原點在葉柄基部（須落在莖的節點上），葉柄連到葉身，
- * 葉尖朝 +x；放置時 rotate 讓葉尖順枝條生長方向向外。
- */
-function GoldLeaf({ x, y, rotate = 0, s = 1 }: { x: number; y: number; rotate?: number; s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`} fill="none" stroke={goldLine} strokeWidth="1.3">
-      <path d="M0,0 L10,0" strokeWidth="1.2" />
-      <path d="M10,0 C20,-13 40,-18 58,-11 C50,3 28,10 10,0 Z" fill="rgba(255,251,240,0.04)" />
-      <path d="M12,-1 C26,-6 42,-9 54,-11" stroke={goldLineSoft} strokeWidth="0.9" />
-      <path
-        d="M22,-4 L27,-11 M34,-7 L40,-13 M45,-9 L50,-14 M22,-3 L26,3 M34,-6 L39,1 M45,-8 L49,-3"
-        stroke={goldLineSoft}
-        strokeWidth="0.7"
-      />
-    </g>
-  );
-}
+const BRANCH_LEAVES: LeafSpec[] = [
+  { x: 118, y: 128, rotate: -18, s: 0.95, L: 62, W: 19, bend: -4 },
+  { x: 102, y: 168, rotate: 176, s: 0.85, L: 56, W: 15, bend: -6, curl: true },
+  { x: 80, y: 130, rotate: -118, s: 0.62, L: 46, W: 14, bend: -4 },
+  { x: 57, y: 150, rotate: -60, s: 0.68, L: 52, W: 16, bend: 8 },
+  { x: 168, y: 124, rotate: -40, s: 0.58, L: 46, W: 13, bend: -3 },
+];
 
 /**
- * 金線花卉枝條：主莖由左下往右上生長，末端接到主花花瓣邊緣；
- * 側枝由主莖節點分出，分別接到小花下緣與花苞基部；
- * 葉片互生於主莖節點，葉柄連莖、葉尖向外朝生長方向。
- * 兩朵花與花苞、葉片互不重疊。
+ * 金線花卉枝條：主莖 S 形彎折接到 3/4 側主花，副莖接正面花，
+ * 側枝由節點分出接花苞；葉片角度各異、葉柄連莖。
+ * 枝條以 mask 擦除被葉片與花遮住的部分，線條不穿透。
  */
 export function GoldFloralBranch({ style, flip = false }: { style?: CSSProperties; flip?: boolean }) {
+  const rawId = useId();
+  const maskId = `gf-branch-${rawId.replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg
       viewBox="0 0 240 200"
       aria-hidden="true"
       style={{ pointerEvents: "none", transform: flip ? "scale(-1,-1)" : undefined, ...style }}
     >
-      <g fill="none" stroke={goldLine} strokeLinecap="round">
-        {/* 主莖：末端 (144,61) 正接主花左下花瓣尖 */}
-        <path d="M24,202 C34,158 82,102 144,61" strokeWidth="1.6" />
-        {/* 側枝一：主莖節點 (56.7,138.5) 分出，末端接左上花苞基部 */}
-        <path d="M56.7,138.5 C44,128 32,118 24,108" strokeWidth="1.2" />
-        {/* 側枝二：主莖節點 (97.1,95.4) 分出，末端接小花下緣花瓣尖 */}
-        <path d="M97.1,95.4 C94,88 92,82 92,76" strokeWidth="1.2" />
-        {/* 側枝三：主莖節點 (113.4,81.6) 分出，先垂後揚，末端切線朝右上接花苞 */}
-        <path d="M113.4,81.6 C122,100 130,116 142,112" strokeWidth="1.2" />
+      <mask id={maskId}>
+        <rect x="-20" y="-20" width="300" height="260" fill="white" />
+        {BRANCH_LEAVES.map((leaf, i) => (
+          <g key={i} transform={`translate(${leaf.x} ${leaf.y}) rotate(${leaf.rotate}) scale(${leaf.s})`}>
+            <path d={leafPath(leaf.L, leaf.W, leaf.bend)} fill="black" />
+          </g>
+        ))}
+        <g transform="translate(70 64) scale(0.7)">
+          {FRONT_PETALS.map((p, i) => (
+            <PetalSilhouette key={i} {...p} />
+          ))}
+        </g>
+        <g transform="translate(178 48) rotate(-7) scale(0.84)">
+          {THREE_QUARTER_PETALS.map((p, i) => (
+            <PetalSilhouette key={i} {...p} />
+          ))}
+        </g>
+      </mask>
+      <g mask={`url(#${maskId})`}>
+        <Tapered p={[[54, 202], [64, 176], [50, 150], [60, 124]]} w0={1.5} w1={1.1} bulge={0.5} seed={1} />
+        <Tapered p={[[60, 124], [63, 108], [68, 92], [72, 78]]} w0={1.1} w1={0.65} bulge={0.35} seed={2} />
+        <Tapered p={[[57, 150], [44, 132], [35, 108], [36, 82]]} w0={1.15} w1={0.8} bulge={0.4} seed={3} />
+        <Tapered p={[[36, 82], [35, 68], [37, 56], [42, 46]]} w0={0.8} w1={0.55} bulge={0.3} seed={4} />
+        <Tapered p={[[106, 202], [92, 178], [114, 150], [122, 128]]} w0={1.7} w1={1.25} bulge={0.6} seed={5} />
+        <Tapered p={[[122, 128], [131, 113], [143, 99], [154, 86]]} w0={1.25} w1={1.0} bulge={0.45} seed={6} />
+        <Tapered p={[[154, 86], [160, 80], [167, 73], [174, 66]]} w0={1.0} w1={0.6} bulge={0.35} seed={17} />
+        <Tapered p={[[120, 127], [146, 120], [172, 130], [192, 118]]} w0={1.15} w1={0.8} bulge={0.4} seed={7} />
+        <Tapered p={[[192, 118], [202, 112], [208, 106], [212, 98]]} w0={0.8} w1={0.55} bulge={0.3} seed={8} />
+        <Tapered p={[[112, 160], [98, 153], [86, 143], [80, 130]]} w0={1.0} w1={0.55} bulge={0.35} seed={9} />
       </g>
-      {/* 葉片互生：下節點朝左上、上節點朝右，葉柄基部都在主莖上 */}
-      <GoldLeaf x={37.6} y={167.5} rotate={-165} s={0.62} />
-      <GoldLeaf x={75.3} y={116.8} rotate={-12} s={0.75} />
-      <GoldBud x={24} y={108} rotate={-32} s={0.8} />
-      <GoldBud x={142} y={112} rotate={45} s={0.8} />
-      <GoldFlower x={92} y={52} s={0.52} rotate={36} />
-      <GoldFlower x={176} y={42} s={0.78} rotate={25} />
+      {BRANCH_LEAVES.map((leaf, i) => (
+        <PlacedLeaf key={i} {...leaf} />
+      ))}
+      <GoldBud x={42} y={46} rotate={-16} s={0.8} />
+      <GoldBud x={212} y={98} rotate={40} s={0.88} />
+      <g transform="translate(70 64) scale(0.7)">
+        <Flower petals={FRONT_PETALS} stamens={FRONT_STAMENS} />
+      </g>
+      <g transform="translate(178 48) rotate(-7) scale(0.84)">
+        <Flower petals={THREE_QUARTER_PETALS} stamens={THREE_QUARTER_STAMENS} />
+      </g>
     </svg>
   );
 }
 
-/**
- * 小枝圖騰（80×80）：直莖末端接花下緣花瓣尖，
- * 一對對生葉以葉柄連在莖節點上，葉尖左右向外朝上。
- */
+/** 小枝圖騰（80×80）：彎莖接側面花，一對角度不同的葉＋側枝花苞。 */
 export function GoldSprig({ style }: { style?: CSSProperties }) {
   return (
     <svg viewBox="0 0 80 80" aria-hidden="true" style={{ pointerEvents: "none", ...style }}>
-      <path d="M40,80 C40,72 40,65 40,58" fill="none" stroke={goldLine} strokeWidth="1.6" strokeLinecap="round" />
-      <GoldLeaf x={40} y={68} rotate={-160} s={0.42} />
-      <GoldLeaf x={40} y={68} rotate={-20} s={0.42} />
-      <GoldFlower x={40} y={34} s={0.5} rotate={36} />
+      <Tapered p={[[32, 80], [36, 67], [44, 54], [50, 42]]} w0={1.6} w1={0.7} bulge={0.45} seed={11} />
+      <Tapered p={[[37, 67], [29, 63], [23, 57], [20, 50]]} w0={1.05} w1={0.55} bulge={0.3} seed={12} />
+      <PlacedLeaf x={37} y={67} rotate={198} s={0.52} L={54} W={14} bend={-5} curl />
+      <PlacedLeaf x={41} y={59} rotate={-14} s={0.48} L={46} W={13} bend={-3} />
+      <GoldBud x={20} y={50} rotate={-22} s={0.52} />
+      <g transform="translate(50 38) rotate(-9) scale(0.62)">
+        <Flower petals={SIDE_PETALS} stamens={SIDE_STAMENS} />
+      </g>
     </svg>
   );
 }
 
-/** 名片式分隔線：細金線＋中央小花，兩側小花苞由金線分枝托起。 */
+/** 名片式分隔線：手繪漸細金線＋中央側面小花，兩側花苞由分枝托起。 */
 export function FloralDivider({ light = false }: { light?: boolean }) {
-  const line = light ? "rgba(212,163,89,0.85)" : "rgba(196,154,88,0.8)";
+  void light;
   return (
     <svg viewBox="0 0 280 44" aria-hidden="true" style={{ width: 250, maxWidth: "76%", display: "block", margin: "12px auto 0" }}>
-      <path d="M6,22 H118 M162,22 H274" stroke={line} strokeWidth="1.4" strokeLinecap="round" />
-      <circle cx="6" cy="22" r="2" fill={line} />
-      <circle cx="274" cy="22" r="2" fill={line} />
-      {/* 花苞側枝：由金線分出，末端接苞基部，苞尖朝外上方 */}
-      <path d="M112,22 C108,19 105,16 104,14 M168,22 C172,19 175,16 176,14" fill="none" stroke={line} strokeWidth="1.1" strokeLinecap="round" />
-      <GoldBud x={104} y={14} rotate={-40} s={0.38} />
-      <GoldBud x={176} y={14} rotate={40} s={0.38} />
-      <GoldFlower x={140} y={22} s={0.3} rotate={36} />
+      <Tapered p={[[6, 26], [42, 21], [80, 21], [110, 24]]} w0={0.7} w1={1.25} bulge={0.35} seed={13} />
+      <Tapered p={[[170, 24], [200, 21], [238, 21], [274, 26]]} w0={1.25} w1={0.7} bulge={0.35} seed={14} />
+      <circle cx="6" cy="26" r="2" fill={goldLine} />
+      <circle cx="274" cy="26" r="2" fill={goldLine} />
+      <Tapered p={[[102, 23], [98, 18], [95, 14], [94, 10]]} w0={1.0} w1={0.5} bulge={0.25} seed={15} />
+      <Tapered p={[[178, 23], [182, 18], [185, 14], [186, 10]]} w0={1.0} w1={0.5} bulge={0.25} seed={16} />
+      <GoldBud x={94} y={10} rotate={-32} s={0.44} />
+      <GoldBud x={186} y={10} rotate={32} s={0.44} />
+      <g transform="translate(140 32) rotate(-9) scale(0.5)">
+        <Flower petals={SIDE_PETALS} stamens={SIDE_STAMENS} />
+      </g>
     </svg>
   );
 }
