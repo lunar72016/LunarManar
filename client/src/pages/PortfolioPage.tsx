@@ -1,5 +1,5 @@
 import { EyeOff, MoonStar, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PortfolioArtwork,
   portfolioArtworks,
@@ -14,6 +14,66 @@ const snow = "var(--hui-snow)";
 const graphite = "var(--hui-graphite)";
 const border = "var(--hui-border-strong)";
 
+// Muse 圖片服務對同時大量請求不穩定（實測整頁同時載入時多數失敗、成功的是隨機的），
+// 所以圖片載入要排隊限流、失敗自動重試，不要一次全部打過去。
+const MAX_CONCURRENT_IMAGE_LOADS = 4;
+const MAX_IMAGE_RETRIES = 6;
+const IMAGE_LOAD_TIMEOUT_MS = 20_000;
+
+type ImageSlotWaiter = { grant: () => void; priority: boolean };
+let activeImageLoads = 0;
+const imageLoadQueue: ImageSlotWaiter[] = [];
+
+function pumpImageLoadQueue() {
+  while (activeImageLoads < MAX_CONCURRENT_IMAGE_LOADS && imageLoadQueue.length > 0) {
+    const priorityIndex = imageLoadQueue.findIndex((w) => w.priority);
+    const [waiter] = imageLoadQueue.splice(priorityIndex >= 0 ? priorityIndex : 0, 1);
+    activeImageLoads += 1;
+    waiter.grant();
+  }
+}
+
+function acquireImageSlot(priority: boolean) {
+  let waiter: ImageSlotWaiter | null = null;
+  let granted = false;
+  let released = false;
+  const promise = new Promise<void>((resolve) => {
+    waiter = {
+      priority,
+      grant: () => {
+        granted = true;
+        resolve();
+      },
+    };
+    imageLoadQueue.push(waiter);
+    pumpImageLoadQueue();
+  });
+  return {
+    promise,
+    cancel() {
+      if (waiter && !granted) {
+        const index = imageLoadQueue.indexOf(waiter);
+        if (index >= 0) imageLoadQueue.splice(index, 1);
+      }
+    },
+    release() {
+      if (granted && !released) {
+        released = true;
+        activeImageLoads -= 1;
+        pumpImageLoadQueue();
+      }
+    },
+  };
+}
+
+// 指數退避＋隨機抖動，避免所有失敗的圖片在同一時間一起重試、再次塞爆服務。
+const retryDelayMs = (retry: number) =>
+  Math.min(800 * 2 ** (retry - 1), 8_000) + Math.random() * 600;
+
+// 重試時加 cache-busting 參數，避免瀏覽器快取到失敗的回應。
+const withRetryParam = (src: string, retry: number) =>
+  `${src}${src.includes("?") ? "&" : "?"}retry=${retry}-${Date.now().toString(36)}`;
+
 function SafeImage({
   src,
   alt,
@@ -21,6 +81,7 @@ function SafeImage({
   style,
   width,
   height,
+  priority = false,
 }: {
   src: string;
   alt: string;
@@ -28,30 +89,178 @@ function SafeImage({
   style?: React.CSSProperties;
   width?: number;
   height?: number;
+  /** 燈箱大圖用：插隊優先載入，且載入中佔位要有基本尺寸。 */
+  priority?: boolean;
 }) {
+  const [currentSrc, setCurrentSrc] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const placeholderRef = useRef<HTMLDivElement | null>(null);
+  const settleRef = useRef<((ok: boolean) => void) | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let observer: IntersectionObserver | null = null;
+    let slot: ReturnType<typeof acquireImageSlot> | null = null;
+    let delayTimer: ReturnType<typeof setTimeout> | null = null;
+    let delayResolve: (() => void) | null = null;
+
+    setFailed(false);
+    setLoaded(false);
+    setCurrentSrc(null);
+
+    (async () => {
+      // 接近畫面才排隊載入，避免整頁圖片一次全部請求。
+      await new Promise<void>((resolve) => {
+        const el = placeholderRef.current;
+        if (priority || !el || typeof IntersectionObserver === "undefined") {
+          resolve();
+          return;
+        }
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              observer?.disconnect();
+              resolve();
+            }
+          },
+          { rootMargin: "400px" },
+        );
+        observer.observe(el);
+      });
+      if (cancelled) return;
+
+      for (let attempt = 0; attempt <= MAX_IMAGE_RETRIES; attempt += 1) {
+        if (attempt > 0) {
+          await new Promise<void>((resolve) => {
+            delayResolve = resolve;
+            delayTimer = setTimeout(resolve, retryDelayMs(attempt));
+          });
+          delayTimer = null;
+          delayResolve = null;
+          if (cancelled) return;
+        }
+
+        slot = acquireImageSlot(priority);
+        await slot.promise;
+        if (cancelled) {
+          slot.release();
+          return;
+        }
+
+        const ok = await new Promise<boolean>((resolve) => {
+          let done = false;
+          const finish = (value: boolean) => {
+            if (!done) {
+              done = true;
+              clearTimeout(timeout);
+              resolve(value);
+            }
+          };
+          // 請求卡住也要算失敗並重試，不要一直佔著載入名額。
+          const timeout = setTimeout(() => finish(false), IMAGE_LOAD_TIMEOUT_MS);
+          settleRef.current = finish;
+          setCurrentSrc(attempt === 0 ? src : withRetryParam(src, attempt));
+        });
+        settleRef.current = null;
+        slot.release();
+        slot = null;
+        if (cancelled) return;
+        if (ok) return;
+        setLoaded(false);
+      }
+      if (!cancelled) setFailed(true);
+    })();
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      if (delayTimer) clearTimeout(delayTimer);
+      delayResolve?.();
+      settleRef.current?.(false);
+      slot?.cancel();
+      slot?.release();
+    };
+  }, [src, priority, reloadKey]);
+
   if (failed) {
     return (
       <div
         className={className}
-        style={{ ...style, background: snow, color: graphite, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 }}
+        style={{
+          ...style,
+          background: snow,
+          color: graphite,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 2,
+          fontSize: 13,
+          textAlign: "center",
+          cursor: "pointer",
+          ...(priority ? { minWidth: "min(70vw, 480px)", minHeight: 320 } : null),
+        }}
         aria-label={alt}
+        onClick={(e) => {
+          e.stopPropagation();
+          setFailed(false);
+          setCurrentSrc(null);
+          setReloadKey((key) => key + 1);
+        }}
       >
         圖片載入中斷
+        <span style={{ fontSize: 12, opacity: 0.75 }}>點按重新載入</span>
       </div>
     );
   }
+
   return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      width={width}
-      height={height}
-      className={className}
-      style={style}
-      onError={() => setFailed(true)}
-    />
+    <>
+      <div
+        ref={placeholderRef}
+        aria-hidden="true"
+        style={{
+          // 燈箱大圖還沒開始載入時佔位要在版面內撐出尺寸；其餘情況覆蓋在圖片區域上。
+          ...(priority && currentSrc === null
+            ? { width: "min(70vw, 480px)", aspectRatio: width && height ? `${width} / ${height}` : "4 / 3", maxHeight: "82vh" }
+            : { position: "absolute", inset: 0 }),
+          background: snow,
+          color: graphite,
+          display: loaded ? "none" : "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 13,
+          borderRadius: style?.borderRadius,
+        }}
+      >
+        圖片載入中…
+      </div>
+      {currentSrc !== null && (
+        <img
+          src={currentSrc}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
+          width={width}
+          height={height}
+          className={className}
+          style={{ ...style, visibility: loaded ? "visible" : "hidden" }}
+          onLoad={(e) => {
+            // 逾時後才載完的舊請求不要誤判成這一次重試成功。
+            if (e.currentTarget.getAttribute("src") !== currentSrc) return;
+            setLoaded(true);
+            settleRef.current?.(true);
+          }}
+          onError={(e) => {
+            if (e.currentTarget.getAttribute("src") !== currentSrc) return;
+            settleRef.current?.(false);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -391,8 +600,10 @@ export default function PortfolioPage() {
           >
             <X size={20} />
           </button>
-          <figure style={{ margin: 0, maxWidth: "min(960px, 100%)", textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+          <figure style={{ margin: 0, maxWidth: "min(960px, 100%)", textAlign: "center", position: "relative" }} onClick={(e) => e.stopPropagation()}>
             <SafeImage
+              key={lightbox.id}
+              priority
               src={lightbox.imageUrl}
               alt={lightbox.title || categoryName(lightbox.categoryId)}
               width={lightbox.width}
