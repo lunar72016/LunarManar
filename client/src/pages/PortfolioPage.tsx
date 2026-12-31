@@ -250,6 +250,8 @@ function SafeImage({
         <img
           src={currentSrc}
           alt={alt}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
           fetchPriority={priority ? "high" : "auto"}
@@ -452,7 +454,7 @@ export default function PortfolioPage() {
     const next = visibleArtworks[(lightboxIndex + dir + visibleArtworks.length) % visibleArtworks.length];
     setLightbox(next);
   };
-  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -652,19 +654,53 @@ export default function PortfolioPage() {
                   }}
                 >
                   <div style={{ position: "relative", aspectRatio: "4 / 3", overflow: "hidden" }}>
-                    <SafeImage
-                      src={c.coverUrl}
-                      alt={c.name}
-                      hideStatusText={c.isSensitive}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        display: "block",
-                        filter: c.isSensitive ? "blur(18px)" : undefined,
-                        transform: c.isSensitive ? "scale(1.15)" : undefined,
-                      }}
-                    />
+                    {c.isSensitive ? (
+                      // 敏感分類封面不用模糊原圖（會灰成一片像載入失敗），
+                      // 改用深綠大理石紋＋金線花卉線描作刻意設計的封面，也不露出原圖。
+                      <div
+                        aria-label={`${c.name}（敏感內容）`}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          background: marblePine,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <GoldFloralBranch style={{ position: "absolute", width: "88%", opacity: 0.85 }} />
+                        <span
+                          style={{
+                            position: "relative",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            border: `1px solid ${gold}`,
+                            color: cloud,
+                            background: "rgba(23,40,31,0.55)",
+                            borderRadius: 999,
+                            padding: "5px 14px",
+                            fontSize: 13,
+                            fontWeight: 600,
+                            letterSpacing: "0.08em",
+                          }}
+                        >
+                          <EyeOff size={15} />
+                          敏感內容
+                        </span>
+                      </div>
+                    ) : (
+                      <SafeImage
+                        src={c.coverUrl}
+                        alt={c.name}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          display: "block",
+                        }}
+                      />
+                    )}
                     <span
                       style={{
                         position: "absolute",
@@ -935,16 +971,28 @@ export default function PortfolioPage() {
             <ChevronRight size={22} />
           </button>
           <figure
-            style={{ margin: 0, maxWidth: "min(960px, 100%)", textAlign: "center", position: "relative", touchAction: "pan-y", userSelect: "none" }}
+            style={{ margin: 0, maxWidth: "min(960px, 100%)", textAlign: "center", position: "relative", touchAction: "pan-y", userSelect: "none", cursor: "grab" }}
             onClick={(e) => e.stopPropagation()}
-            onPointerDown={(e) => { swipeStartRef.current = { x: e.clientX, y: e.clientY }; }}
+            onDragStart={(e) => e.preventDefault()}
+            onPointerDown={(e) => {
+              swipeStartRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+              // 滑鼠拖曳時把指標捕捉到 figure，拖出圖片範圍放開也能收到 pointerup；
+              // 敏感內容的「點按顯示」按鈕不捕捉，避免它的 click 被吃掉。
+              if (!(e.target as HTMLElement).closest("button")) {
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // 部分瀏覽器對已釋放的指標會丟錯，忽略即可，pointerup 仍會在原地觸發。
+                }
+              }
+            }}
             onPointerUp={(e) => {
               const start = swipeStartRef.current;
               swipeStartRef.current = null;
-              if (!start) return;
+              if (!start || start.pointerId !== e.pointerId) return;
               const dx = e.clientX - start.x;
               const dy = e.clientY - start.y;
-              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) navigateLightbox(dx < 0 ? 1 : -1);
+              if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) navigateLightbox(dx < 0 ? 1 : -1);
             }}
             onPointerCancel={() => { swipeStartRef.current = null; }}
           >
