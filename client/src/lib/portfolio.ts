@@ -328,4 +328,7 @@ export const portfolioArtworks: PortfolioArtwork[] = [
   artwork(82, 3, "", 1280, 1600),
   artwork(83, 3, "", 1600, 1600),
   artwork(84, 3, "", 1600, 1600),
+  artwork(85, 2, "", 1600, 1280),
+  artwork(86, 2, "", 1600, 1600),
+  artwork(87, 2, "", 1600, 1600),
 ];
